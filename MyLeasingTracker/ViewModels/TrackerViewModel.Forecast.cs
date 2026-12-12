@@ -12,7 +12,6 @@ public partial class TrackerViewModel
 {
     private DateTime _forecastDate;
     private decimal? _forecastPrice;
-    private string ForecastPricePath => Path.Combine(Folder, "forecast-price.txt");
     public string ForecastPriceInput { get; set; } = string.Empty;
     public ICommand SaveForecastPriceCommand { get; private set; } = null!;
     public LeasingForecastResult? ForecastDetails { get; private set; }
@@ -28,12 +27,9 @@ public partial class TrackerViewModel
         SaveForecastPriceCommand = new ActionCommand(() => Run(SaveForecastPrice), () => !_syncing);
         try
         {
-            if (File.Exists(ForecastPricePath) && decimal.TryParse(File.ReadAllText(ForecastPricePath),
-                NumberStyles.Number, CultureInfo.InvariantCulture, out var price) && price >= 0)
-            {
-                _forecastPrice = price;
+            _forecastPrice = _forecastRepository.LoadPrice();
+            if (_forecastPrice is decimal price)
                 ForecastPriceInput = price.ToString(CultureInfo.GetCultureInfo("de-DE"));
-            }
         }
         catch (IOException) { Status = "Kilometerpreis konnte nicht geladen werden."; }
         catch (UnauthorizedAccessException) { Status = "Kilometerpreis konnte nicht geladen werden."; }
@@ -49,7 +45,7 @@ public partial class TrackerViewModel
                 throw new ArgumentException("Bitte einen gültigen Preis in Euro eingeben (z. B. 0,15).");
             price = parsed;
         }
-        File.WriteAllText(ForecastPricePath, price?.ToString(CultureInfo.InvariantCulture) ?? "");
+        _forecastRepository.SavePrice(price);
         _forecastPrice = price;
         UpdateForecast();
         Status = "Kilometerpreis gespeichert.";
@@ -57,7 +53,7 @@ public partial class TrackerViewModel
 
     private void UpdateForecast()
     {
-        _forecastDate = DateTime.Today;
+        _forecastDate = Today;
         try
         {
             var reading = History.OrderByDescending(r => r.Date).FirstOrDefault();

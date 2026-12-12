@@ -2,8 +2,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
-using System.Text.Json;
-using System.IO;
 using System.Windows.Input;
 using System.Globalization;
 
@@ -11,28 +9,24 @@ using MyLeasingTracker.Commands;
 using MyLeasingTracker.Configuration;
 using MyLeasingTracker.Models;
 using MyLeasingTracker.Services.Leasing;
-using MyLeasingTracker.Services.Tesla;
+using MyLeasingTracker.Core.Interfaces;
 
 namespace MyLeasingTracker.ViewModels;
 
 public partial class TrackerViewModel : INotifyPropertyChanged
 {
-    private static readonly string Folder = Path.Combine(
-        Environment.GetFolderPath(
-            Environment.SpecialFolder.LocalApplicationData),
-        "MyLeasingTracker");
-
-    private readonly string _path =
-        Path.Combine(Folder, "settings.json");
-
     private readonly Settings _data;
-    private readonly TeslaClient _api;
+    private readonly ITeslaClient _api;
+    private readonly ISettingsRepository _settingsRepository;
+    private readonly IForecastSettingsRepository _forecastRepository;
+    private readonly TimeProvider _timeProvider;
+    private DateTime Today => _timeProvider.GetLocalNow().Date;
 
     private bool _syncing;
     private bool _apiUsageAvailable;
 
     private double _km;
-    private string _date = DateTime.Today.ToString("yyyy-MM-dd");
+    private string _date;
     private string _summary = "Noch keine Messung gespeichert.";
     private string _status = "Manueller Modus";
 
@@ -198,7 +192,7 @@ public partial class TrackerViewModel : INotifyPropertyChanged
                 return "Unbekannt";
             }
 
-            var age = DateTimeOffset.UtcNow - lastRefresh;
+            var age = _timeProvider.GetUtcNow() - lastRefresh;
 
             if (age.TotalMinutes < 1)
             {
@@ -261,10 +255,14 @@ public partial class TrackerViewModel : INotifyPropertyChanged
 
     #region Constructor
 
-    public TrackerViewModel(TeslaClient api)
+    public TrackerViewModel(ITeslaClient api, ISettingsRepository settingsRepository,
+        IForecastSettingsRepository forecastRepository, TimeProvider timeProvider)
     {
         _api = api ?? throw new ArgumentNullException(nameof(api));
-        Directory.CreateDirectory(Folder);
+        _settingsRepository = settingsRepository ?? throw new ArgumentNullException(nameof(settingsRepository));
+        _forecastRepository = forecastRepository ?? throw new ArgumentNullException(nameof(forecastRepository));
+        _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
+        _date = Today.ToString("yyyy-MM-dd");
 
         _data = LoadSettings();
 
@@ -273,7 +271,7 @@ public partial class TrackerViewModel : INotifyPropertyChanged
 
         ApiUsage = new ApiUsageViewModel(
             _api.UsageSettings,
-            TimeProvider.System);
+            _timeProvider);
 
         SaveCommand = new ActionCommand(
             () => Run(SaveReading),
@@ -319,10 +317,7 @@ public partial class TrackerViewModel : INotifyPropertyChanged
     {
         try
         {
-            return File.Exists(_path)
-                ? JsonSerializer.Deserialize<Settings>(
-                    File.ReadAllText(_path)) ?? new Settings()
-                : new Settings();
+            return _settingsRepository.Load();
         }
         catch
         {
@@ -347,14 +342,7 @@ public partial class TrackerViewModel : INotifyPropertyChanged
     {
         _data.History = History.ToList();
 
-        File.WriteAllText(
-            _path,
-            JsonSerializer.Serialize(
-                _data,
-                new JsonSerializerOptions
-                {
-                    WriteIndented = true
-                }));
+        _settingsRepository.Save(_data);
     }
 
     private void StoreSecretIfAvailable()
@@ -431,15 +419,15 @@ public partial class TrackerViewModel : INotifyPropertyChanged
         var result = await _api.Read(ClientId, VehicleId);
 
         Km = result.Km;
-        Date = DateTime.Today.ToString("yyyy-MM-dd");
+        Date = Today.ToString("yyyy-MM-dd");
 
         Calculate();
 
         History.Insert(
             0,
-            new Reading(DateTime.Today, Km));
+            new Reading(Today, Km));
 
-        _data.LastSuccessfulRefreshUtc = DateTimeOffset.UtcNow;
+        _data.LastSuccessfulRefreshUtc = _timeProvider.GetUtcNow();
         _data.LastBatteryLevel = result.Battery;
 
         Persist();
@@ -464,7 +452,7 @@ public partial class TrackerViewModel : INotifyPropertyChanged
         try
         {
             ApiUsage.Update(_api.GetApiUsage());
-            if (_forecastDate != DateTime.Today) UpdateForecast();
+            if (_forecastDate != Today) UpdateForecast();
 
             ApiUsageAvailable = true;
         }
@@ -485,7 +473,7 @@ public partial class TrackerViewModel : INotifyPropertyChanged
     public void RefreshApiUsageTime()
     {
         ApiUsage.RefreshTime();
-        if (_forecastDate != DateTime.Today) UpdateForecast();
+        if (_forecastDate != Today) UpdateForecast();
 
         Notify(nameof(VehicleDataAge));
 

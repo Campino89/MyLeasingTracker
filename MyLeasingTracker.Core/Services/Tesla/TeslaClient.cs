@@ -14,7 +14,7 @@ using MyLeasingTracker.Core.Interfaces;
 
 namespace MyLeasingTracker.Services.Tesla;
 
-public class TeslaClient
+public class TeslaClient : ITeslaClient
 {
     private const string Redirect =
         "http://localhost:8765/callback/";
