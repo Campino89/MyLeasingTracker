@@ -58,13 +58,13 @@
         <label>
             Aktueller Kilometerstand
             <input type="number" min="0" step="1"
-                   @bind="_settings.CurrentMileage" />
+                   @bind="_settings.CurrentMileage" disabled="@(_settings.History.Count > 0)" />
         </label>
 
         <label>
             Datum der Erfassung
             <input type="date"
-                   @bind="_settings.ReadingDate" />
+                   @bind="_settings.ReadingDate" disabled="@(_settings.History.Count > 0)" />
         </label>
 
     </section>
@@ -127,3 +127,5 @@
         }
     }
 }
+
+

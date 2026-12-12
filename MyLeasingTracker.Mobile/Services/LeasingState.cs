@@ -5,6 +5,8 @@ namespace MyLeasingTracker.Mobile.Services;
 
 public sealed class LeasingState
 {
+    public List<MileageEntry> History { get; set; } = new();
+
     public string VehicleName { get; set; } = "Beispielfahrzeug";
 
     public DateTime StartDate { get; set; } = new(2026, 1, 1);
@@ -53,3 +55,4 @@ public sealed class LeasingState
     public bool IsWithinBudget =>
         MileageDeviation <= 0;
 }
+

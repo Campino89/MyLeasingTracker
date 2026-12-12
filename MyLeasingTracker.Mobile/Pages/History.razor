@@ -1,0 +1,228 @@
+﻿@page "/history"
+@using System.Globalization
+@using Microsoft.JSInterop
+@using MyLeasingTracker.Mobile.Services
+@inject LeasingState State
+@inject MileageService Mileage
+@inject Microsoft.JSInterop.IJSRuntime JS
+
+<PageTitle>Kilometerverlauf</PageTitle>
+
+<div class="history-page">
+
+    <h1>Kilometerverlauf</h1>
+
+    <section class="history-card">
+        <span class="muted">Aktueller Kilometerstand</span>
+
+        <div class="current-mileage">
+            @Number(State.CurrentMileage) km
+        </div>
+
+        @if (Mileage.LatestDifference is double difference)
+        {
+            <span class="positive">
+                +@Number(difference) km seit letzter Erfassung
+            </span>
+        }
+    </section>
+
+    <button class="primary-button"
+            @onclick="OpenForm"
+            disabled="@_busy">
+        + Kilometerstand erfassen
+    </button>
+
+    @if (_showForm)
+    {
+        <section class="history-card entry-form">
+
+            <h2>Neue Erfassung</h2>
+
+            <label>
+                Kilometerstand
+                <input type="number"
+                       min="0"
+                       step="1"
+                       @bind="_newMileage" />
+            </label>
+
+            <label>
+                Erfassungsdatum
+                <input type="date"
+                       @bind="_newDate" />
+            </label>
+
+            <button class="primary-button"
+                    disabled="@_busy"
+                    @onclick="SaveAsync">
+                Speichern
+            </button>
+
+            <button class="secondary-button"
+                    disabled="@_busy"
+                    @onclick="CloseForm">
+                Abbrechen
+            </button>
+        </section>
+    }
+
+    @if (_message is not null)
+    {
+        <div role="status"
+             class="history-card @(_success ? "positive" : "negative")">
+            @_message
+        </div>
+    }
+
+    <section class="history-card">
+        <h2>Historie (@Mileage.Entries.Count)</h2>
+
+        @if (Mileage.Entries.Count == 0)
+        {
+            <p class="muted">
+                Noch keine Kilometerhistorie vorhanden.
+                Erfasse einen neuen Kilometerstand.
+            </p>
+        }
+        else
+        {
+            var entries = Mileage.Entries;
+
+            @for (var i = entries.Count - 1; i >= 0; i--)
+            {
+                var entry = entries[i];
+                var previous = i > 0 ? entries[i - 1] : null;
+
+                <div class="history-row" @key="entry.Id">
+
+                    <div class="entry-details">
+                        <span class="muted">
+                            @entry.Date.ToString("dd.MM.yyyy")
+                        </span>
+
+                        <strong>@Number(entry.Mileage) km</strong>
+
+                        @if (previous is not null)
+                        {
+                            <span class="difference">
+                                +@Number(entry.Mileage - previous.Mileage) km
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="muted">Erste Erfassung</span>
+                        }
+                    </div>
+
+                    <button class="delete-button"
+                            disabled="@(_busy || entries.Count <= 1)"
+                            @onclick="() => DeleteAsync(entry.Id)"
+                            aria-label="Eintrag löschen">
+                        Löschen
+                    </button>
+
+                </div>
+            }
+        }
+    </section>
+</div>
+
+@code {
+    private bool _showForm;
+    private bool _busy;
+    private bool _success;
+
+    private double _newMileage;
+    private DateTime _newDate = DateTime.Today;
+
+    private string? _message;
+
+    protected override void OnInitialized()
+    {
+        OpenForm();
+
+        _showForm = new Uri(Navigation.Uri).Query
+            .Contains("add=true");
+    }
+
+    [Inject]
+    private NavigationManager Navigation { get; set; } = default!;
+
+    private void OpenForm()
+    {
+        _newMileage = State.CurrentMileage;
+        _newDate = DateTime.Today;
+        _message = null;
+        _showForm = true;
+    }
+
+    private void CloseForm()
+    {
+        _showForm = false;
+        _message = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        _message = null;
+
+        try
+        {
+            await Mileage.AddAsync(_newDate, _newMileage);
+            _success = true;
+            _showForm = false;
+            _message = "Kilometerstand gespeichert.";
+        }
+        catch (ArgumentException ex)
+        {
+            _success = false;
+            _message = ex.Message;
+        }
+        catch (Exception)
+        {
+            _success = false;
+            _message = "Speichern fehlgeschlagen.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task DeleteAsync(Guid id)
+    {
+        _busy = true;
+
+        try
+        {
+            var confirmed = await JS.InvokeAsync<bool>(
+                "confirm",
+                new object?[] { "Eintrag wirklich löschen?" });
+
+            if (!confirmed)
+                return;
+
+            await Mileage.DeleteAsync(id);
+
+            _success = true;
+            _message = "Eintrag gelöscht.";
+        }
+        catch (Exception)
+        {
+            _success = false;
+            _message = "Löschen fehlgeschlagen.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private static string Number(double value) =>
+        value.ToString(
+            "N0",
+            CultureInfo.GetCultureInfo("de-DE"));
+}
+

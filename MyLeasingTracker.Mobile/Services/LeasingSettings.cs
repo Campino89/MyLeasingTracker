@@ -2,6 +2,8 @@
 
 public sealed class LeasingSettings
 {
+    public List<MileageEntry> History { get; set; } = new();
+
     public string VehicleName { get; set; } = "Beispielfahrzeug";
     public DateTime StartDate { get; set; } = new(2026, 1, 1);
     public int DurationMonths { get; set; } = 48;
@@ -15,6 +17,7 @@ public sealed class LeasingSettings
     {
         return new LeasingSettings
         {
+            History = state.History.ToList(),
             VehicleName = state.VehicleName,
             StartDate = state.StartDate,
             DurationMonths = state.DurationMonths,
@@ -28,6 +31,7 @@ public sealed class LeasingSettings
 
     public void ApplyTo(LeasingState state)
     {
+        state.History = History.ToList();
         state.VehicleName = VehicleName;
         state.StartDate = StartDate;
         state.DurationMonths = DurationMonths;
@@ -56,3 +60,6 @@ public sealed class LeasingSettings
             && ReadingDate.Date <= DateTime.Today;
     }
 }
+
+
+

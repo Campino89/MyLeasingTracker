@@ -12,7 +12,9 @@ builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.
 builder.Services.AddSingleton<LeasingState>();
 
 builder.Services.AddSingleton<LeasingStorage>();
+builder.Services.AddSingleton<MileageService>();
 
 await builder.Build().RunAsync();
+
 
 
