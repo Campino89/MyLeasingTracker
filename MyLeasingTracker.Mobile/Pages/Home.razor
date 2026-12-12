@@ -1,7 +1,142 @@
 ﻿@page "/"
+@using System.Globalization
+@using MyLeasingTracker.Mobile.Services
+@inject LeasingState State
 
-<PageTitle>Home</PageTitle>
+<PageTitle>MyLeasingTracker</PageTitle>
 
-<h1>Hello, world!</h1>
+<div class="dashboard">
 
-Welcome to your new app.
+    <section class="vehicle-header">
+        <span class="eyebrow">Mein Fahrzeug</span>
+        <h1>@State.VehicleName</h1>
+        <p>Leasingübersicht</p>
+    </section>
+
+    <section class="dashboard-card">
+        <span class="card-label">
+            Aktueller Kilometerstand
+        </span>
+
+        <div class="primary-value">
+            @Number(State.CurrentMileage) <small>km</small>
+        </div>
+
+        <div class="mileage-progress">
+            <div style="@ProgressStyle"></div>
+        </div>
+
+        <div class="progress-label">
+            <span>
+                @Number(State.UsedPercentage, "N1") % verbraucht
+            </span>
+            <span>@Number(State.TotalMileage) km</span>
+        </div>
+
+        <div class="reading-date">
+            Stand: @State.ReadingDate.ToString("dd.MM.yyyy")
+        </div>
+    </section>
+
+    <section class="dashboard-card">
+        <span class="card-label">Leasingstatus</span>
+
+        <div class="status-value @(State.IsWithinBudget
+                                    ? "status-good"
+                                    : "status-warning")">
+            @(State.IsWithinBudget
+                ? "Im Kilometerbudget"
+                : "Über dem Kilometerbudget")
+        </div>
+
+        <div class="contract-row">
+            <span>Soll-Kilometer</span>
+            <strong>@Number(State.Calculation.Target) km</strong>
+        </div>
+
+        <div class="contract-row">
+            <span>Abweichung</span>
+            <strong class="@(State.IsWithinBudget
+                             ? "status-good"
+                             : "status-warning")">
+                @Number(State.MileageDeviation, "+#,0;-#,0;0") km
+            </strong>
+        </div>
+    </section>
+
+    <div class="stats-grid">
+
+        <section class="dashboard-card">
+            <span class="card-label">Restkilometer</span>
+            <div class="stat-value">
+                @Number(State.RemainingMileage)
+            </div>
+            <span class="card-label">km verfügbar</span>
+        </section>
+
+        <section class="dashboard-card">
+            <span class="card-label">Jahresbudget</span>
+            <div class="stat-value">
+                @Number(State.AnnualMileage)
+            </div>
+            <span class="card-label">km pro Jahr</span>
+        </section>
+
+        <section class="dashboard-card">
+            <span class="card-label">Leasingrate</span>
+            <div class="stat-value">
+                @Number(State.MonthlyPayment, "C0")
+            </div>
+            <span class="card-label">pro Monat</span>
+        </section>
+
+        <section class="dashboard-card">
+            <span class="card-label">Vertragslaufzeit</span>
+            <div class="stat-value">
+                @State.DurationMonths
+            </div>
+            <span class="card-label">Monate</span>
+        </section>
+
+    </div>
+
+    <section class="dashboard-card">
+        <span class="card-label">Leasingvertrag</span>
+
+        <div class="contract-row">
+            <span>Vertragsbeginn</span>
+            <strong>
+                @State.StartDate.ToString("dd.MM.yyyy")
+            </strong>
+        </div>
+
+        <div class="contract-row">
+            <span>Vertragsende</span>
+            <strong>
+                @State.EndDate.ToString("dd.MM.yyyy")
+            </strong>
+        </div>
+
+        <div class="contract-row">
+            <span>Gesamtkilometer</span>
+            <strong>@Number(State.TotalMileage) km</strong>
+        </div>
+    </section>
+
+</div>
+
+@code {
+    private static readonly CultureInfo GermanCulture =
+        CultureInfo.GetCultureInfo("de-DE");
+
+    private static string Number(
+        double value,
+        string format = "N0")
+    {
+        return value.ToString(format, GermanCulture);
+    }
+
+    private string ProgressStyle =>
+        $"width: {Math.Clamp(State.UsedPercentage, 0, 100)
+            .ToString("F2", CultureInfo.InvariantCulture)}%";
+}

@@ -1,3 +1,4 @@
+﻿using MyLeasingTracker.Mobile.Services;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using MyLeasingTracker.Mobile;
@@ -8,4 +9,7 @@ builder.RootComponents.Add<HeadOutlet>("head::after");
 
 builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
 
+builder.Services.AddSingleton<LeasingState>();
+
 await builder.Build().RunAsync();
+

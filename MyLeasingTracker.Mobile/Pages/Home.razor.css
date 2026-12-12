@@ -1,0 +1,150 @@
+/* CSS for Home component */
+.dashboard {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.vehicle-header h1 {
+    margin: 4px 0;
+    font-size: 28px;
+    font-weight: 700;
+}
+
+.vehicle-header p {
+    margin: 0;
+    color: #9297a3;
+}
+
+.eyebrow,
+.card-label {
+    color: #9297a3;
+    font-size: 13px;
+}
+
+.dashboard-card {
+    padding: 18px;
+    border-radius: 16px;
+    background: #1c1e25;
+    border: 1px solid #292c35;
+}
+
+.primary-value {
+    margin: 8px 0 16px;
+    font-size: 38px;
+    font-weight: 700;
+}
+
+    .primary-value small {
+        color: #9297a3;
+        font-size: 18px;
+    }
+
+.mileage-progress {
+    height: 8px;
+    border-radius: 8px;
+    background: #343843;
+    overflow: hidden;
+}
+
+    .mileage-progress > div {
+        height: 100%;
+        border-radius: 8px;
+        background: #60a5fa;
+    }
+
+.progress-label {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 11px;
+    color: #9297a3;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.stat-value {
+    margin: 6px 0;
+    font-size: 26px;
+    font-weight: 700;
+}
+
+.contract-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 0;
+    border-bottom: 1px solid #292c35;
+    font-size: 13px;
+}
+
+    .contract-row:last-child {
+        border-bottom: 0;
+        padding-bottom: 0;
+    }
+@media (max-width: 600px) {
+    .dashboard {
+        gap: 12px;
+    }
+
+    .dashboard-card {
+        padding: 14px;
+        border-radius: 14px;
+    }
+
+    .vehicle-header h1 {
+        font-size: 24px;
+    }
+
+    .primary-value {
+        font-size: 32px;
+        margin: 6px 0 12px;
+    }
+
+    .stat-value {
+        font-size: 23px;
+        margin: 4px 0;
+    }
+
+    .stats-grid {
+        gap: 10px;
+    }
+
+    .card-label {
+        font-size: 12px;
+    }
+
+    .contract-row {
+        padding: 10px 0;
+    }
+}
+.reading-date {
+    margin-top: 12px;
+    color: #9297a3;
+    font-size: 12px;
+}
+
+.status-value {
+    margin: 8px 0;
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.status-good {
+    color: #4ade80;
+}
+
+.status-warning {
+    color: #f87171;
+}
+
+.vehicle-header h1:focus {
+    outline: none;
+}
+

@@ -1,16 +1,39 @@
 ﻿@inherits LayoutComponentBase
-<div class="page">
-    <div class="sidebar">
-        <NavMenu />
-    </div>
 
-    <main>
-        <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
+<div class="app-shell">
+    <header class="app-header">
+        <div class="app-brand">
+            <span class="brand-icon">ML</span>
+            <div>
+                <span class="brand-title">MyLeasingTracker</span>
+                <span class="brand-subtitle">Leasing Management</span>
+            </div>
         </div>
+    </header>
 
-        <article class="content px-4">
-            @Body
-        </article>
+    <main class="app-content">
+        @Body
     </main>
+
+    <nav class="bottom-navigation">
+        <NavLink href="" Match="NavLinkMatch.All">
+            <span class="bi bi-house-door-fill"></span>
+            <span>Übersicht</span>
+        </NavLink>
+
+        <NavLink href="history">
+            <span class="bi bi-clock-history"></span>
+            <span>Verlauf</span>
+        </NavLink>
+
+        <NavLink href="forecast">
+            <span class="bi bi-graph-up"></span>
+            <span>Prognose</span>
+        </NavLink>
+
+        <NavLink href="settings">
+            <span class="bi bi-gear-fill"></span>
+            <span>Einstellungen</span>
+        </NavLink>
+    </nav>
 </div>
