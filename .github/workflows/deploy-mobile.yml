@@ -1,0 +1,109 @@
+﻿name: Deploy Mobile PWA
+
+on:
+  push:
+    branches:
+      - feature/mobile-pwa
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: mobile-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Configure GitHub Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Configure Blazor base path
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          base = os.environ.get("BASE_PATH", "").rstrip("/") + "/"
+
+          root = Path("MyLeasingTracker.Mobile/wwwroot")
+          index = root / "index.html"
+
+          html = index.read_text(encoding="utf-8-sig")
+
+          html = re.sub(
+              r'<base\s+href="[^"]*"\s*/?>',
+              f'<base href="{base}" />',
+              html,
+              count=1
+          )
+
+          index.write_text(html, encoding="utf-8")
+
+          worker = root / "service-worker.published.js"
+
+          if worker.exists():
+              js = worker.read_text(encoding="utf-8-sig")
+
+              js = re.sub(
+                  r"""const base = ['"][^'"]*['"];""",
+                  f"const base = '{base}';",
+                  js
+              )
+
+              worker.write_text(js, encoding="utf-8")
+
+          print(f"Configured base path: {base}")
+          PY
+
+      - name: Restore mobile project
+        run: |
+          dotnet restore MyLeasingTracker.Mobile/MyLeasingTracker.Mobile.csproj
+
+      - name: Publish mobile application
+        run: |
+          dotnet publish MyLeasingTracker.Mobile/MyLeasingTracker.Mobile.csproj \
+            -c Release \
+            -o publish/mobile \
+            --no-restore
+
+      - name: Prepare static website
+        run: |
+          touch publish/mobile/wwwroot/.nojekyll
+          cp publish/mobile/wwwroot/index.html publish/mobile/wwwroot/404.html
+
+      - name: Upload website
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: publish/mobile/wwwroot
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
