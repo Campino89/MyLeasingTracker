@@ -77,7 +77,13 @@ public sealed class ApiUsageViewModel : INotifyPropertyChanged
         }
     }
 
+    public ApiUsageSettings Settings => _settings;
+    public ApiCostEstimate Cost => ApiCostCalculator.Calculate(MonthlyRequests, _settings);
+    public bool CostBlocked => ApiCostCalculator.Calculate((long)MonthlyRequests + 1, _settings).NetCost > _settings.MaxMonthlyNetCost;
+    public double CreditPercent => _settings.MonthlyCredit == 0 ? 0 : (double)(Cost.CreditUsed / _settings.MonthlyCredit * 100m);
+    public string CostStatus => CostBlocked ? "Kostenbudget erreicht – weitere Anfragen gesperrt" : "Kostenbudget verfügbar";
     public bool CanRefresh =>
+        !CostBlocked &&
         RemainingDailyRequests > 0 &&
         RemainingMonthlyRequests > 0 &&
         RemainingCooldown == TimeSpan.Zero;
@@ -91,6 +97,10 @@ public sealed class ApiUsageViewModel : INotifyPropertyChanged
 
         Notify(nameof(DailyRequests));
         Notify(nameof(MonthlyRequests));
+        Notify(nameof(Cost));
+        Notify(nameof(CreditPercent));
+        Notify(nameof(CostBlocked));
+        Notify(nameof(CostStatus));
 
         Notify(nameof(MaxDailyRequests));
         Notify(nameof(MaxMonthlyRequests));

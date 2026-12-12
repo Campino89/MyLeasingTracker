@@ -110,6 +110,7 @@ public sealed class ApiUsageGuard
     private static void ValidateSettings(
         ApiUsageSettings settings)
     {
+        ApiCostCalculator.Calculate(0, settings);
         if (settings.MaxRequestsPerDay <= 0)
         {
             throw new ArgumentOutOfRangeException(
@@ -131,6 +132,9 @@ public sealed class ApiUsageGuard
 
     private void ValidateRequestLimits(ApiUsageState state)
     {
+        if (ApiCostCalculator.Calculate((long)state.MonthlyRequests + 1, _settings).NetCost > _settings.MaxMonthlyNetCost)
+            throw new InvalidOperationException("Das lokale monatliche Tesla-API-Kostenbudget würde überschritten.");
+
         if (state.DailyRequests >= _settings.MaxRequestsPerDay)
         {
             throw new InvalidOperationException(

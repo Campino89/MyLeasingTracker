@@ -492,6 +492,16 @@
                         <Separator Background="#40444D"
                                    Margin="0,8,0,8"/>
 
+                        <UniformGrid Columns="2" Margin="0,8">
+                            <StackPanel><TextBlock Text="Geschätzte Monatskosten"/><TextBlock Text="{Binding ApiUsage.Cost.GrossCost, StringFormat={}{0:N2} €}" FontSize="22"/></StackPanel>
+                            <StackPanel><TextBlock Text="Geschätzter Rechnungsbetrag"/><TextBlock Text="{Binding ApiUsage.Cost.NetCost, StringFormat={}{0:N2} €}" FontSize="22"/></StackPanel>
+                            <StackPanel><TextBlock Text="Verbleibender Rabatt"/><TextBlock Text="{Binding ApiUsage.Cost.RemainingCredit, StringFormat={}{0:N2} €}"/></StackPanel>
+                            <StackPanel><TextBlock Text="Aktives Zusatzkostenbudget"/><TextBlock Text="{Binding ApiUsage.Settings.MaxMonthlyNetCost, StringFormat={}{0:N2} €}"/></StackPanel>
+                        </UniformGrid>
+                        <ProgressBar Value="{Binding ApiUsage.CreditPercent, Mode=OneWay}"/>
+                        <TextBlock Text="{Binding ApiUsage.CostStatus}" Margin="0,6"/>
+                        <TextBlock Text="Lokale Schätzung, keine verbindliche Tesla-Abrechnung." TextWrapping="Wrap" Style="{StaticResource SecondaryText}"/>
+                        <Button Content="Kostenparameter bearbeiten …" Click="EditApiCost_Click" HorizontalAlignment="Left" Margin="0,8"/>
                         <!-- Letzter Abfrageversuch -->
 
                         <Grid Margin="0,0,0,5">

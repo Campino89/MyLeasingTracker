@@ -1,4 +1,7 @@
 using System.IO;
+using System.Net.Http;
+using MyLeasingTracker.Configuration;
+using MyLeasingTracker.Services.ApiUsage;
 using System.Windows;
 
 using MyLeasingTracker.Infrastructure;
@@ -26,8 +29,15 @@ public partial class App : Application
         var credentials =
             new WindowsCredentialStore(folder);
 
-        var client =
-            new TeslaClient(folder, credentials);
+        ApiUsageSettings usageSettings;
+        try { usageSettings = new ApiCostSettingsStore(folder).Load(); }
+        catch (Exception ex)
+        {
+            MessageBox.Show("API-Kosteneinstellungen konnten nicht geladen werden. Die Anwendung wird aus Sicherheitsgründen beendet.\n" + ex.Message);
+            Shutdown();
+            return;
+        }
+        var client = new TeslaClient(folder, new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, usageSettings, timeProvider, credentials);
 
         var backupService = new BackupService(
             Path.Combine(folder, "backups"),
