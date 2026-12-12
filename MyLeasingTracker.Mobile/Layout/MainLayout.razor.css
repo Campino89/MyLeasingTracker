@@ -80,3 +80,21 @@
         .bottom-navigation ::deep a .bi {
             font-size: 22px;
         }
+
+.bottom-navigation ::deep svg {
+    display: block;
+    width: 23px;
+    height: 23px;
+    flex-shrink: 0;
+}
+
+.bottom-navigation ::deep a {
+    transition: color 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.bottom-navigation ::deep a.active {
+    font-weight: 600;
+    color: #60a5fa;
+}
+
