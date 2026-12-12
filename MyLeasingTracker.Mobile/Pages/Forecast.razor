@@ -1,0 +1,373 @@
+﻿@page "/forecast"
+@using System.Globalization
+@using MyLeasingTracker.Models
+@using MyLeasingTracker.Services.Leasing
+@using MyLeasingTracker.Mobile.Services
+@inject LeasingState State
+
+<PageTitle>Leasingprognose</PageTitle>
+
+<div class="forecast-page">
+
+    <h1>Leasingprognose</h1>
+
+    <section class="forecast-card">
+        <span class="muted">
+            Prognostizierte Fahrleistung
+        </span>
+
+        <div class="forecast-value">
+            @Number(ForecastResult.ForecastKm) km
+        </div>
+
+        @if (ForecastResult.DifferenceKm is double delta)
+        {
+            <div class="@(delta <= 0 ? "positive" : "negative")">
+                @Number(Math.Abs(delta)) km
+                @(delta <= 0 ? "unter" : "über")
+                Vertragslimit
+            </div>
+        }
+
+        <div class="progress-track">
+            <div style="@ProgressStyle"
+                 class="@(ForecastResult.DifferenceKm > 0
+                          ? "progress-warning"
+                          : "progress-good")">
+            </div>
+        </div>
+
+        <div class="chart-footer">
+            <span>Prognose</span>
+            <span>@Number(State.TotalMileage) km</span>
+        </div>
+
+        <span class="muted">
+            Datenstand: @State.ReadingDate.ToString("dd.MM.yyyy")
+        </span>
+
+    </section>
+
+    <section class="forecast-card">
+
+        <h2>Kilometerentwicklung</h2>
+
+        @if (ChartPoints.Count < 2)
+        {
+            <p class="muted">
+                Für das Diagramm werden mindestens
+                zwei unterschiedliche Erfassungsdaten benötigt.
+            </p>
+        }
+        else
+        {
+            <svg viewBox="0 0 340 210"
+                 class="mileage-chart"
+                 role="img"
+                 aria-label="Soll- und Ist-Kilometerentwicklung">
+
+                @for (int i = 0; i <= 4; i++)
+                {
+                    var y = 15 + i * 40;
+                    var value = ChartMaximum * (4 - i) / 4;
+
+                    <g>
+                        <line x1="52"
+                              y1="@y"
+                              x2="328"
+                              y2="@y"
+                              class="chart-grid" />
+
+                        <text x="46"
+                              y="@(y + 4)"
+                              text-anchor="end"
+                              class="chart-label">
+                            @Number(value)
+                        </text>
+                    </g>
+                }
+
+                <polyline points="@TargetPolyline"
+                          class="target-line" />
+
+                <polyline points="@ActualPolyline"
+                          class="actual-line" />
+
+                @foreach (var point in ChartPoints)
+                {
+                    <circle cx="@X(point.Date)"
+                            cy="@Y(point.Actual)"
+                            r="3"
+                            class="actual-point">
+                        <title>
+                            @point.Date.ToString("dd.MM.yyyy"):
+                            @Number(point.Actual) km
+                        </title>
+                    </circle>
+                }
+
+                <g>
+                    <text x="52" y="198"
+                          class="chart-label">
+                        @ChartPoints[0].Date.ToString("dd.MM.yy")
+                    </text>
+
+                    <text x="328" y="198"
+                          text-anchor="end"
+                          class="chart-label">
+                        @ChartPoints[^1].Date.ToString("dd.MM.yy")
+                    </text>
+                </g>
+            </svg>
+
+            <div class="chart-legend">
+                <span>
+                    <i class="legend-actual"></i>
+                    Ist-Kilometer
+                </span>
+
+                <span>
+                    <i class="legend-target"></i>
+                    Soll-Kilometer
+                </span>
+            </div>
+        }
+
+    </section>
+
+    <div class="forecast-grid">
+
+        <section class="forecast-card">
+            <span class="muted">Tagesbudget</span>
+            <strong>@Number(ForecastResult.DailyKm) km</strong>
+        </section>
+
+        <section class="forecast-card">
+            <span class="muted">Wochenbudget</span>
+            <strong>@Number(ForecastResult.WeeklyKm) km</strong>
+        </section>
+
+        <section class="forecast-card">
+            <span class="muted">Restlaufzeit</span>
+            <strong>@ForecastResult.RemainingDays Tage</strong>
+        </section>
+
+        <section class="forecast-card">
+            <span class="muted">Restkilometer</span>
+            <strong>@Number(State.RemainingMileage) km</strong>
+        </section>
+
+        <section class="forecast-card">
+            <span class="muted">Ø pro Tag</span>
+            <strong>@Number(AverageDaily, "N1") km</strong>
+        </section>
+
+        <section class="forecast-card">
+            <span class="muted">Ø pro Monat</span>
+            <strong>@Number(AverageDaily * 30.4375) km</strong>
+        </section>
+
+    </div>
+
+    <section class="forecast-card">
+
+        <h2>Voraussichtliche Leasingabrechnung</h2>
+
+        <p class="muted">
+            Berechnung anhand der Vertragsparameter.
+            Bitte mit deinem Leasingvertrag abgleichen.
+        </p>
+
+        <label>
+            Mehrkilometerpreis (€)
+            <input type="number" min="0" step="0.01"
+                   @bind="_extraPrice" />
+        </label>
+
+        <label>
+            Minderkilometerpreis (€)
+            <input type="number" min="0" step="0.01"
+                   @bind="_refundPrice" />
+        </label>
+
+        <label>
+            Toleranz (km)
+            <input type="number" min="0" step="1"
+                   @bind="_tolerance" />
+        </label>
+
+        <label>
+            Maximal erstattungsfähige Kilometer
+            <input type="number" min="0" step="1"
+                   @bind="_maxRefund" />
+        </label>
+
+        @if (Settlement is { } result)
+        {
+            <span class="muted">
+                @(result.NetCost > 0
+                    ? "Voraussichtliche Nachzahlung"
+                    : result.NetCost < 0
+                        ? "Voraussichtliche Rückerstattung"
+                        : "Keine Kilometerabrechnung")
+            </span>
+
+            <div class="forecast-value
+                        @(result.NetCost > 0
+                            ? "negative"
+                            : "positive")">
+                @Money(Math.Abs(result.NetCost))
+            </div>
+
+            <div class="settlement-row">
+                <span>Berechenbare Mehrkilometer</span>
+                <strong>@result.ChargeableKm.ToString("N0", GermanCulture)</strong>
+            </div>
+
+            <div class="settlement-row">
+                <span>Erstattungsfähige Kilometer</span>
+                <strong>@result.RefundableKm.ToString("N0", GermanCulture)</strong>
+            </div>
+        }
+        else
+        {
+            <p class="muted">
+                Keine Abrechnung möglich.
+                Bitte Vertragsparameter und Kilometerstand prüfen.
+            </p>
+        }
+
+    </section>
+
+</div>
+
+@code {
+    private static readonly CultureInfo GermanCulture =
+        CultureInfo.GetCultureInfo("de-DE");
+
+    private decimal _extraPrice = 0.39m;
+    private decimal _refundPrice = 0.20m;
+    private decimal _tolerance = 2500m;
+    private decimal _maxRefund = 10000m;
+
+    private LeasingForecastResult ForecastResult =>
+        LeasingForecastCalculator.Calculate(
+            State.StartDate,
+            State.DurationMonths,
+            State.AnnualMileage,
+            State.InitialMileage,
+            new Reading(State.ReadingDate, State.CurrentMileage),
+            DateTime.Today,
+            null);
+
+    private double? AverageDaily =>
+        State.ReadingDate.Date > State.StartDate.Date
+            ? State.UsedMileage /
+              (State.ReadingDate.Date - State.StartDate.Date).TotalDays
+            : null;
+
+    private LeaseSettlementResult? Settlement
+    {
+        get
+        {
+            if (ForecastResult.ForecastKm is not double forecast
+                || !double.IsFinite(forecast)
+                || forecast < 0
+                || forecast >= (double)decimal.MaxValue
+                || State.TotalMileage <= 0
+                || State.TotalMileage >= (double)decimal.MaxValue
+                || _extraPrice < 0
+                || _refundPrice < 0
+                || _tolerance < 0
+                || _maxRefund < 0)
+            {
+                return null;
+            }
+
+            try
+            {
+                return LeaseSettlementCalculator.Calculate(
+                    (decimal)State.TotalMileage,
+                    (decimal)forecast,
+                    _tolerance,
+                    _extraPrice,
+                    _refundPrice,
+                    _maxRefund);
+            }
+            catch (OverflowException)
+            {
+                return null;
+            }
+        }
+    }
+
+    private sealed record ChartPoint(
+        DateTime Date,
+        double Actual,
+        double Target);
+
+    private IReadOnlyList<ChartPoint> ChartPoints =>
+        MileageChartCalculator.Calculate(
+            State.StartDate,
+            State.DurationMonths,
+            State.AnnualMileage,
+            State.InitialMileage,
+            State.History
+                .Select(x => new Reading(x.Date, x.Mileage))
+                .Append(new Reading(State.ReadingDate, State.CurrentMileage))
+                .GroupBy(x => x.Date.Date)
+                .Select(g => g.OrderByDescending(x => x.Km).First()))
+        .Select(p => new ChartPoint(
+            p.Date,
+            p.ActualKm,
+            p.TargetKm))
+        .ToArray();
+
+    private double ChartMaximum =>
+        Math.Max(
+            1000,
+            Math.Ceiling(
+                ChartPoints.Select(p => Math.Max(p.Actual, p.Target))
+                    .DefaultIfEmpty(0)
+                    .Max() / 1000.0) * 1000);
+
+    private string X(DateTime date)
+    {
+        var first = ChartPoints[0].Date;
+        var last = ChartPoints[^1].Date;
+
+        var days = Math.Max(1, (last - first).TotalDays);
+
+        return SvgNumber(
+            52 + (date - first).TotalDays / days * 276);
+    }
+
+    private string Y(double value) =>
+        SvgNumber(175 - value / ChartMaximum * 160);
+
+    private string ActualPolyline =>
+        string.Join(" ", ChartPoints.Select(
+            p => $"{X(p.Date)},{Y(p.Actual)}"));
+
+    private string TargetPolyline =>
+        string.Join(" ", ChartPoints.Select(
+            p => $"{X(p.Date)},{Y(p.Target)}"));
+
+    private string ProgressStyle =>
+        $"width: {SvgNumber(Math.Clamp(
+            (ForecastResult.ForecastKm ?? 0)
+                / State.TotalMileage * 100, 0, 100))}%";
+
+    private static string SvgNumber(double value) =>
+        value.ToString("F2", CultureInfo.InvariantCulture);
+
+    private static string Number(
+        double? value,
+        string format = "N0") =>
+        value?.ToString(format, GermanCulture) ?? "–";
+
+    private static string Money(decimal value) =>
+        value.ToString("C2", GermanCulture);
+}
+
+
