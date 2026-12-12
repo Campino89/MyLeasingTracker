@@ -9,6 +9,7 @@ using NUnit.Framework;
 
 using MyLeasingTracker.Configuration;
 using MyLeasingTracker.Services.Tesla;
+using MyLeasingTracker.Infrastructure;
 using MyLeasingTracker.Tests.TestInfrastructure;
 
 namespace MyLeasingTracker.Tests.Services.Tesla;
@@ -1024,7 +1025,8 @@ public class TeslaClientTests
             _folder,
             _httpClient,
             settings ?? _settings,
-            _timeProvider);
+            _timeProvider,
+            new WindowsCredentialStore(_folder));
     }
 
     private void EnqueueVehicleData()

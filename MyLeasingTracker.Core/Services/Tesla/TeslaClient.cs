@@ -10,6 +10,8 @@ using System.Text.Json;
 using MyLeasingTracker.Configuration;
 using MyLeasingTracker.Services.ApiUsage;
 
+using MyLeasingTracker.Core.Interfaces;
+
 namespace MyLeasingTracker.Services.Tesla;
 
 public class TeslaClient
@@ -27,6 +29,7 @@ public class TeslaClient
         "https://auth.tesla.com/oauth2/v3/authorize";
 
     private readonly string _folder;
+    private readonly ICredentialStore _credentials;
 
     private readonly HttpClient _http;
     private readonly TimeProvider _timeProvider;
@@ -42,12 +45,13 @@ public class TeslaClient
 
     #region Constructors
 
-    public TeslaClient(string folder)
+    public TeslaClient(string folder, ICredentialStore credentials)
         : this(
             folder,
             DefaultHttpClient,
             new ApiUsageSettings(),
-            TimeProvider.System)
+            TimeProvider.System,
+            credentials)
     {
     }
 
@@ -55,7 +59,8 @@ public class TeslaClient
         string folder,
         HttpClient httpClient,
         ApiUsageSettings apiUsageSettings,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        ICredentialStore credentials)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(folder);
         ArgumentNullException.ThrowIfNull(httpClient);
@@ -63,6 +68,7 @@ public class TeslaClient
         ArgumentNullException.ThrowIfNull(timeProvider);
 
         _folder = folder;
+        _credentials = credentials ?? throw new ArgumentNullException(nameof(credentials));
         _http = httpClient;
         _timeProvider = timeProvider;
 
@@ -80,46 +86,9 @@ public class TeslaClient
 
     #region Credential Storage
 
-    private string FilePath(string name)
-    {
-        return Path.Combine(_folder, name);
-    }
+    private void Protect(string name, string value) => _credentials.Write(name, value);
 
-    private void Protect(string name, string value)
-    {
-        Directory.CreateDirectory(_folder);
-
-        var bytes = Encoding.UTF8.GetBytes(value);
-
-        var protectedBytes = ProtectedData.Protect(
-            bytes,
-            null,
-            DataProtectionScope.CurrentUser);
-
-        File.WriteAllBytes(
-            FilePath(name),
-            protectedBytes);
-    }
-
-    private string Unprotect(string name)
-    {
-        var path = FilePath(name);
-
-        if (!File.Exists(path))
-        {
-            throw new InvalidOperationException(
-                "Keine gespeicherten Tesla-Zugangsdaten vorhanden.");
-        }
-
-        var protectedBytes = File.ReadAllBytes(path);
-
-        var bytes = ProtectedData.Unprotect(
-            protectedBytes,
-            null,
-            DataProtectionScope.CurrentUser);
-
-        return Encoding.UTF8.GetString(bytes);
-    }
+    private string Unprotect(string name) => _credentials.Read(name);
 
     public void StoreSecret(string secret)
     {
@@ -156,7 +125,7 @@ public class TeslaClient
 
     public void Disconnect()
     {
-        File.Delete(FilePath("tokens.bin"));
+        _credentials.Delete("tokens.bin");
         _vehicleIdCache.Clear();
     }
 

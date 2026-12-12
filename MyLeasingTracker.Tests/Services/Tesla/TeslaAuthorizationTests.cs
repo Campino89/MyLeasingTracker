@@ -6,6 +6,7 @@ using System.Text.Json;
 using NUnit.Framework;
 
 using MyLeasingTracker.Services.Tesla;
+using MyLeasingTracker.Infrastructure;
 
 namespace MyLeasingTracker.Tests.Services.Tesla;
 
@@ -20,7 +21,7 @@ public class TeslaAuthorizationTests
     {
         _folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
         Directory.CreateDirectory(_folder);
-        _client = new TeslaClient(_folder);
+        _client = new TeslaClient(_folder, new WindowsCredentialStore(_folder));
     }
 
     [TearDown]

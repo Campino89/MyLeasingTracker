@@ -26,7 +26,7 @@ public partial class TrackerViewModel : INotifyPropertyChanged
         Path.Combine(Folder, "settings.json");
 
     private readonly Settings _data;
-    private readonly TeslaClient _api = new(Folder);
+    private readonly TeslaClient _api;
 
     private bool _syncing;
     private bool _apiUsageAvailable;
@@ -261,8 +261,9 @@ public partial class TrackerViewModel : INotifyPropertyChanged
 
     #region Constructor
 
-    public TrackerViewModel()
+    public TrackerViewModel(TeslaClient api)
     {
+        _api = api ?? throw new ArgumentNullException(nameof(api));
         Directory.CreateDirectory(Folder);
 
         _data = LoadSettings();

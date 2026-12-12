@@ -19,4 +19,7 @@
         <ProjectReference Include="..\MyLeasingTracker\MyLeasingTracker.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+        <ProjectReference Include="../MyLeasingTracker.Core/MyLeasingTracker.Core.csproj" />
+    </ItemGroup>
 </Project>

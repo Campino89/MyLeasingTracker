@@ -8,14 +8,15 @@ namespace MyLeasingTracker.Views;
 
 public partial class MainWindow : Window
 {
-    private readonly TrackerViewModel _vm = new();
+    private readonly TrackerViewModel _vm;
     private readonly DispatcherTimer _timer;
 
     private DateOnly _lastUtcDay =
         DateOnly.FromDateTime(DateTime.UtcNow);
 
-    public MainWindow()
+    public MainWindow(TrackerViewModel viewModel)
     {
+        _vm = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
         InitializeComponent();
 
         DataContext = _vm;
