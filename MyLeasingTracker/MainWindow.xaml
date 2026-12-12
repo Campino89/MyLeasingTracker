@@ -293,6 +293,24 @@
             </DataGrid>
                 </DockPanel>
             </TabItem>
+            <TabItem Header="Prognose">
+                <StackPanel Margin="8">
+                    <TextBlock Text="{Binding ForecastReadingDisplay}" Style="{StaticResource SecondaryText}" Margin="0,0,0,6"/>
+                    <UniformGrid Columns="2"><Border Style="{StaticResource Tile}"><StackPanel><TextBlock Text="Vertragsende" Style="{StaticResource SecondaryText}"/><TextBlock Text="{Binding ForecastDetails.End, StringFormat=dd.MM.yyyy, TargetNullValue=—, FallbackValue=—}" FontSize="20" FontWeight="SemiBold"/></StackPanel></Border>
+<Border Style="{StaticResource Tile}"><StackPanel><TextBlock Text="Restlaufzeit" Style="{StaticResource SecondaryText}"/><TextBlock Text="{Binding ForecastDetails.RemainingDays, StringFormat={}{0:N0} Tage, FallbackValue=—}" FontSize="20" FontWeight="SemiBold"/></StackPanel></Border>
+<Border Style="{StaticResource Tile}"><StackPanel><TextBlock Text="Verfügbar pro Tag" Style="{StaticResource SecondaryText}"/><TextBlock Text="{Binding ForecastDetails.DailyKm, StringFormat={}{0:N1} km, TargetNullValue=—, FallbackValue=—}" FontSize="20" FontWeight="SemiBold"/></StackPanel></Border>
+<Border Style="{StaticResource Tile}"><StackPanel><TextBlock Text="Verfügbar pro Woche" Style="{StaticResource SecondaryText}"/><TextBlock Text="{Binding ForecastDetails.WeeklyKm, StringFormat={}{0:N1} km, TargetNullValue=—, FallbackValue=—}" FontSize="20" FontWeight="SemiBold"/></StackPanel></Border>
+<Border Style="{StaticResource Tile}"><StackPanel><TextBlock Text="Prognose bei Vertragsende" Style="{StaticResource SecondaryText}"/><TextBlock Text="{Binding ForecastDetails.ForecastKm, StringFormat={}{0:N0} km, TargetNullValue=—, FallbackValue=—}" FontSize="20" FontWeight="SemiBold"/></StackPanel></Border>
+<Border Style="{StaticResource Tile}"><StackPanel><TextBlock Text="Abweichung bei Vertragsende" Style="{StaticResource SecondaryText}"/><TextBlock Text="{Binding ForecastDifferenceDisplay}" FontSize="20" FontWeight="SemiBold"/></StackPanel></Border>
+</UniformGrid>
+                    <Border Style="{StaticResource Tile}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <StackPanel><TextBlock Text="Geschätzte Mehrkilometerkosten" Style="{StaticResource SecondaryText}"/><TextBlock Text="{Binding ForecastCostDisplay}" FontSize="23" FontWeight="SemiBold"/></StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"><TextBlock Text="€/Mehr-km" VerticalAlignment="Center" Margin="0,0,6,0"/><TextBox Width="70" Text="{Binding ForecastPriceInput, UpdateSourceTrigger=PropertyChanged}"/><Button Content="Speichern" Command="{Binding SaveForecastPriceCommand}"/></StackPanel>
+                    </Grid></Border>
+                    <TextBlock Text="Budget ab heute auf Basis der letzten Messung. Kosten ohne Freigrenzen oder Erstattungen." Style="{StaticResource SecondaryText}"/>
+                    <TextBlock Text="{Binding ForecastError}" Foreground="#FF7777"/>
+                </StackPanel>
+            </TabItem>
             <TabItem Header="Einstellungen" x:Name="CompactSettingsTab">
                 <TabControl x:Name="CompactSettingsTabs" Margin="8" Background="#14161B" BorderBrush="#40444D" Foreground="#EEEEEE">
                     <TabItem Header="Leasing-Vertrag" x:Name="CompactLeaseTab">

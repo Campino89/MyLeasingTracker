@@ -9,7 +9,7 @@ using System.Globalization;
 
 namespace MyLeasingTracker;
 
-public class TrackerViewModel : INotifyPropertyChanged
+public partial class TrackerViewModel : INotifyPropertyChanged
 {
     private static readonly string Folder = Path.Combine(
         Environment.GetFolderPath(
@@ -296,8 +296,10 @@ public class TrackerViewModel : INotifyPropertyChanged
                   ApiUsage.CanRefresh);
 
         UpdateTeslaAuthorization();
+        InitializeForecast();
         RestoreLastReading();
         Try(UpdateMileageChart);
+        UpdateForecast();
 
         UpdateApiUsage();
     }
@@ -331,6 +333,7 @@ public class TrackerViewModel : INotifyPropertyChanged
 
         Status = "Einstellungen gespeichert.";
         Try(UpdateMileageChart);
+        UpdateForecast();
     }
 
     private void Persist()
@@ -384,6 +387,7 @@ public class TrackerViewModel : INotifyPropertyChanged
 
         Status = "Messung gespeichert.";
         Try(UpdateMileageChart);
+        UpdateForecast();
     }
 
     #endregion
@@ -441,6 +445,7 @@ public class TrackerViewModel : INotifyPropertyChanged
 
         Status = $"Tesla aktualisiert · Akku {result.Battery}%";
         Try(UpdateMileageChart);
+        UpdateForecast();
     }
 
     #endregion
@@ -452,6 +457,7 @@ public class TrackerViewModel : INotifyPropertyChanged
         try
         {
             ApiUsage.Update(_api.GetApiUsage());
+            if (_forecastDate != DateTime.Today) UpdateForecast();
 
             ApiUsageAvailable = true;
         }
@@ -472,6 +478,7 @@ public class TrackerViewModel : INotifyPropertyChanged
     public void RefreshApiUsageTime()
     {
         ApiUsage.RefreshTime();
+        if (_forecastDate != DateTime.Today) UpdateForecast();
 
         Notify(nameof(VehicleDataAge));
 
@@ -480,6 +487,7 @@ public class TrackerViewModel : INotifyPropertyChanged
 
     private void RaiseCommandsCanExecuteChanged()
     {
+        (SaveForecastPriceCommand as ActionCommand)?.RaiseCanExecuteChanged();
         (SaveCommand as ActionCommand)?
             .RaiseCanExecuteChanged();
 
