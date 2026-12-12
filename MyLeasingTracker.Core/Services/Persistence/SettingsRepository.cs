@@ -55,6 +55,9 @@ public sealed class SettingsRepository : ISettingsRepository
     {
         ArgumentNullException.ThrowIfNull(settings);
 
+        if (settings.ToleranceKm < 0 || settings.RefundKmPrice < 0 || settings.MaxRefundableKm < 0)
+            throw new ArgumentException("Abrechnungsparameter dürfen nicht negativ sein.");
+
         var json = JsonSerializer.Serialize(
             settings,
             SerializerOptions);

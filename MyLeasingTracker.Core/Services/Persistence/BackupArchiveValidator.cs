@@ -33,7 +33,7 @@ public sealed class BackupArchiveValidator
             s.Months <= 0 || s.Months > 1200 || !double.IsFinite(s.Annual) || s.Annual <= 0 ||
             !double.IsFinite(s.Initial) || s.Initial < 0 || s.History is null ||
             s.History.Any(r => r is null || !double.IsFinite(r.Km) || r.Km < 0) ||
-            s.LastBatteryLevel is < 0 or > 100)
+            s.LastBatteryLevel is < 0 or > 100 || s.ToleranceKm < 0 || s.RefundKmPrice < 0 || s.MaxRefundableKm < 0)
             throw new InvalidDataException("Ungültige Leasing-Daten.");
         try { _ = start.AddMonths(s.Months); }
         catch (ArgumentOutOfRangeException ex) { throw new InvalidDataException("Ungültiges Vertragsende.", ex); }

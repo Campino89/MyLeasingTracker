@@ -11,6 +11,10 @@ public class Settings
 
     public double Annual { get; set; } = 15000;
 
+    public decimal ToleranceKm { get; set; } = 2500m;
+    public decimal RefundKmPrice { get; set; } = 0.20m;
+    public decimal MaxRefundableKm { get; set; } = 10000m;
+
     public double Initial { get; set; }
 
     public string ClientId { get; set; } = string.Empty;
