@@ -133,6 +133,9 @@
                 <MenuItem Header="Datensicherung wiederherstellen …" Click="RestoreBackup_Click" Foreground="Black"/>
                 <MenuItem Header="Sicherungsordner öffnen" Click="OpenBackupFolder_Click" Foreground="Black"/>
                 <Separator/>
+                <MenuItem Header="Kilometerhistorie importieren …" Click="ImportMileage_Click" Foreground="Black"/>
+                <MenuItem Header="Kilometerhistorie exportieren …" Click="ExportMileage_Click" Foreground="Black"/>
+                <Separator/>
                 <MenuItem Header="Beenden" Click="CompactExit_Click" Foreground="Black"/>
             </MenuItem>
             <MenuItem Header="_Einstellungen">
