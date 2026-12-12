@@ -369,255 +369,56 @@
 
 
                     </StackPanel></ScrollViewer></TabItem>
-                    <TabItem Header="API-Kostenkontrolle" x:Name="CompactUsageTab"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="8">
-            <!-- API-Kostenkontrolle -->
-
-            <Border Background="#24272E"
-                    CornerRadius="8"
-                    Padding="12"
-                    Margin="0,0,0,16">
-
-                <StackPanel>
-
-                    <TextBlock Text="Tesla API – Kostenkontrolle"
-                               Style="{StaticResource SectionTitle}"/>
-
-                    <!-- Fehleranzeige -->
-
-                    <TextBlock
-                        Text="API-Verbrauch konnte nicht geladen werden. Aktualisierung gesperrt."
-                        Foreground="#FF7777"
-                        Margin="0,0,0,12">
-
-                        <TextBlock.Style>
-
-                            <Style TargetType="TextBlock">
-                                <Setter Property="Visibility"
-                                        Value="Collapsed"/>
-
-                                <Style.Triggers>
-
-                                    <DataTrigger Binding="{Binding ApiUsageAvailable}"
-                                                 Value="False">
-
-                                        <Setter Property="Visibility"
-                                                Value="Visible"/>
-
-                                    </DataTrigger>
-
-                                </Style.Triggers>
-
-                            </Style>
-
-                        </TextBlock.Style>
-
-                    </TextBlock>
-
-                    <!-- Verbrauch -->
-
-                    <StackPanel IsEnabled="{Binding ApiUsageAvailable}">
-
-                        <UniformGrid Columns="2">
-
-                            <!-- Tageslimit -->
-
-                            <StackPanel Margin="0,0,20,0">
-
-                                <TextBlock Text="API-Aufrufe heute"
-                                           Style="{StaticResource SecondaryText}"/>
-
-                                <TextBlock FontSize="23"
-                                           FontWeight="Bold">
-
-                                    <Run Text="{Binding ApiUsage.DailyRequests,
-                                                        Mode=OneWay}"/>
-
-                                    <Run Text=" / "/>
-
-                                    <Run Text="{Binding ApiUsage.MaxDailyRequests,
-                                                        Mode=OneWay}"/>
-
-                                </TextBlock>
-
-                                <ProgressBar Value="{Binding ApiUsage.DailyUsagePercent,
-                                                            Mode=OneWay}"/>
-
-                                <TextBlock Style="{StaticResource SecondaryText}">
-
-                                    <Run Text="{Binding ApiUsage.RemainingDailyRequests,
-                                                        Mode=OneWay}"/>
-
-                                    <Run Text=" Requests verbleibend"/>
-
-                                </TextBlock>
-
-                            </StackPanel>
-
-                            <!-- Monatslimit -->
-
-                            <StackPanel>
-
-                                <TextBlock Text="API-Aufrufe diesen Monat"
-                                           Style="{StaticResource SecondaryText}"/>
-
-                                <TextBlock FontSize="23"
-                                           FontWeight="Bold">
-
-                                    <Run Text="{Binding ApiUsage.MonthlyRequests,
-                                                        Mode=OneWay}"/>
-
-                                    <Run Text=" / "/>
-
-                                    <Run Text="{Binding ApiUsage.MaxMonthlyRequests,
-                                                        Mode=OneWay}"/>
-
-                                </TextBlock>
-
-                                <ProgressBar Value="{Binding ApiUsage.MonthlyUsagePercent,
-                                                            Mode=OneWay}"/>
-
-                                <TextBlock Style="{StaticResource SecondaryText}">
-
-                                    <Run Text="{Binding ApiUsage.RemainingMonthlyRequests,
-                                                        Mode=OneWay}"/>
-
-                                    <Run Text=" Requests verbleibend"/>
-
-                                </TextBlock>
-
-                            </StackPanel>
-
-                        </UniformGrid>
-
-                        <Separator Background="#40444D"
-                                   Margin="0,8,0,8"/>
-
-                        <UniformGrid Columns="2" Margin="0,8">
-                            <StackPanel><TextBlock Text="Geschätzte Monatskosten"/><TextBlock Text="{Binding ApiUsage.Cost.GrossCost, StringFormat={}{0:N2} €}" FontSize="22"/></StackPanel>
-                            <StackPanel><TextBlock Text="Geschätzter Rechnungsbetrag"/><TextBlock Text="{Binding ApiUsage.Cost.NetCost, StringFormat={}{0:N2} €}" FontSize="22"/></StackPanel>
-                            <StackPanel><TextBlock Text="Verbleibender Rabatt"/><TextBlock Text="{Binding ApiUsage.Cost.RemainingCredit, StringFormat={}{0:N2} €}"/></StackPanel>
-                            <StackPanel><TextBlock Text="Aktives Zusatzkostenbudget"/><TextBlock Text="{Binding ApiUsage.Settings.MaxMonthlyNetCost, StringFormat={}{0:N2} €}"/></StackPanel>
-                        </UniformGrid>
-                        <ProgressBar Value="{Binding ApiUsage.CreditPercent, Mode=OneWay}"/>
-                        <TextBlock Text="{Binding ApiUsage.CostStatus}" Margin="0,6"/>
-                        <TextBlock Text="Lokale Schätzung, keine verbindliche Tesla-Abrechnung." TextWrapping="Wrap" Style="{StaticResource SecondaryText}"/>
-                        <Button Content="Kostenparameter bearbeiten …" Click="EditApiCost_Click" HorizontalAlignment="Left" Margin="0,8"/>
-                        <!-- Letzter Abfrageversuch -->
-
-                        <Grid Margin="0,0,0,5">
-
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-
-                            <TextBlock Text="Letzter Abfrageversuch"/>
-
-                            <TextBlock Grid.Column="1">
-
-                                <Run Text="{Binding ApiUsage.LastRefreshDisplay, Mode=OneWay}"/>
-
+                    <TabItem Header="API-Kostenkontrolle" x:Name="CompactUsageTab">
+                        <Grid Margin="8">
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <TextBlock Text="API-Verbrauch konnte nicht geladen werden. Aktualisierung gesperrt." Foreground="#FF7777" Margin="0,0,0,4">
+                                <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding ApiUsageAvailable}" Value="False"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
                             </TextBlock>
-
+                            <Grid Grid.Row="1" IsEnabled="{Binding ApiUsageAvailable}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Border Background="#24272E" CornerRadius="8" Padding="10" Margin="0,0,5,0">
+                                    <StackPanel>
+                                        <TextBlock Text="API-Verbrauch" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                        <TextBlock Text="Heute" Style="{StaticResource SecondaryText}"/>
+                                        <TextBlock FontSize="19" FontWeight="SemiBold"><Run Text="{Binding ApiUsage.DailyRequests, Mode=OneWay}"/><Run Text=" / "/><Run Text="{Binding ApiUsage.MaxDailyRequests, Mode=OneWay}"/></TextBlock>
+                                        <ProgressBar Value="{Binding ApiUsage.DailyUsagePercent, Mode=OneWay}" Height="6" Margin="0,3"/>
+                                        <TextBlock Text="{Binding ApiUsage.RemainingDailyRequests, StringFormat={}{0} verbleibend}" Style="{StaticResource SecondaryText}"/>
+                                        <TextBlock Text="Diesen Monat" Style="{StaticResource SecondaryText}" Margin="0,8,0,0"/>
+                                        <TextBlock FontSize="19" FontWeight="SemiBold"><Run Text="{Binding ApiUsage.MonthlyRequests, Mode=OneWay}"/><Run Text=" / "/><Run Text="{Binding ApiUsage.MaxMonthlyRequests, Mode=OneWay}"/></TextBlock>
+                                        <ProgressBar Value="{Binding ApiUsage.MonthlyUsagePercent, Mode=OneWay}" Height="6" Margin="0,3"/>
+                                        <TextBlock Text="{Binding ApiUsage.RemainingMonthlyRequests, StringFormat={}{0} verbleibend}" Style="{StaticResource SecondaryText}"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="1" Background="#24272E" CornerRadius="8" Padding="10" Margin="5,0,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="Monatliche Kostenschätzung" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                        <UniformGrid Columns="2">
+                                            <StackPanel><TextBlock Text="API-Kosten" Style="{StaticResource SecondaryText}"/><TextBlock Text="{Binding ApiUsage.Cost.GrossCost, StringFormat={}{0:N2} €}" FontSize="19"/></StackPanel>
+                                            <StackPanel><TextBlock Text="Rechnungsbetrag" Style="{StaticResource SecondaryText}"/><TextBlock Text="{Binding ApiUsage.Cost.NetCost, StringFormat={}{0:N2} €}" FontSize="19"/></StackPanel>
+                                            <StackPanel Margin="0,6,0,0"><TextBlock Text="Restlicher Rabatt" Style="{StaticResource SecondaryText}"/><TextBlock Text="{Binding ApiUsage.Cost.RemainingCredit, StringFormat={}{0:N2} €}" FontSize="16"/></StackPanel>
+                                            <StackPanel Margin="0,6,0,0"><TextBlock Text="Zusatzkostenbudget" Style="{StaticResource SecondaryText}"/><TextBlock Text="{Binding ApiUsage.Settings.MaxMonthlyNetCost, StringFormat={}{0:N2} €}" FontSize="16"/></StackPanel>
+                                        </UniformGrid>
+                                        <ProgressBar Value="{Binding ApiUsage.CreditPercent, Mode=OneWay}" Height="6" Margin="0,6,0,3"/>
+                                        <TextBlock Text="{Binding ApiUsage.CostStatus}" TextWrapping="Wrap" FontSize="12"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                            <Border Grid.Row="2" Background="#24272E" CornerRadius="8" Padding="10" Margin="0,8,0,0" IsEnabled="{Binding ApiUsageAvailable}">
+                                <UniformGrid Columns="2">
+                                    <StackPanel><TextBlock Text="Letzter Abfrageversuch" Style="{StaticResource SecondaryText}"/><TextBlock Text="{Binding ApiUsage.LastRefreshDisplay}"/></StackPanel>
+                                    <StackPanel><TextBlock Text="Verbleibende Wartezeit" Style="{StaticResource SecondaryText}"/><TextBlock Text="{Binding ApiUsage.RemainingCooldown, StringFormat={}{0:hh\\:mm\\:ss}}" Foreground="#E5B86B"/></StackPanel>
+                                    <StackPanel Margin="0,6,0,0"><TextBlock Text="Aktualisierung laut API-Limit" Style="{StaticResource SecondaryText}"/><TextBlock FontWeight="SemiBold"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="Gesperrt"/><Setter Property="Foreground" Value="#E5B86B"/><Style.Triggers><DataTrigger Binding="{Binding ApiUsage.CanRefresh}" Value="True"><Setter Property="Text" Value="Verfügbar"/><Setter Property="Foreground" Value="#76C69A"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock></StackPanel>
+                                    <StackPanel Margin="0,6,0,0"><TextBlock Text="Automatisches Aufwecken" Style="{StaticResource SecondaryText}"/><TextBlock Text="Deaktiviert" Foreground="#76C69A"/></StackPanel>
+                                </UniformGrid>
+                            </Border>
+                            <Grid Grid.Row="3" Margin="0,6,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Zähler: UTC · Abfragezeit: Lokalzeit. Kosten sind lokale Schätzwerte." FontSize="11" Foreground="#AAAAAA" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <Button Grid.Column="1" Content="Kostenparameter bearbeiten …" Click="EditApiCost_Click" Margin="0" Padding="10,5" IsEnabled="{Binding ApiUsageAvailable}"/>
+                            </Grid>
                         </Grid>
-
-                        <!-- Cooldown -->
-
-                        <Grid Margin="0,0,0,5">
-
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-
-                            <TextBlock Text="Verbleibende Wartezeit"/>
-
-                            <TextBlock Grid.Column="1"
-                                       Foreground="#E5B86B"
-                                       FontWeight="SemiBold"
-                                       Text="{Binding ApiUsage.RemainingCooldown,
-                                                      StringFormat={}{0:hh\\:mm\\:ss}}"/>
-
-                        </Grid>
-
-                        <!-- Aktualisierungsstatus -->
-
-                        <Grid Margin="0,0,0,5">
-
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-
-                            <TextBlock Text="Aktualisierung laut API-Limit"/>
-
-                            <TextBlock Grid.Column="1"
-                                       FontWeight="SemiBold">
-
-                                <TextBlock.Style>
-
-                                    <Style TargetType="TextBlock">
-
-                                        <Setter Property="Text"
-                                                Value="Gesperrt"/>
-
-                                        <Setter Property="Foreground"
-                                                Value="#E5B86B"/>
-
-                                        <Style.Triggers>
-
-                                            <DataTrigger Binding="{Binding ApiUsage.CanRefresh}"
-                                                         Value="True">
-
-                                                <Setter Property="Text"
-                                                        Value="Verfügbar"/>
-
-                                                <Setter Property="Foreground"
-                                                        Value="#76C69A"/>
-
-                                            </DataTrigger>
-
-                                        </Style.Triggers>
-
-                                    </Style>
-
-                                </TextBlock.Style>
-
-                            </TextBlock>
-
-                        </Grid>
-
-                        <!-- Wake-up-Schutz -->
-
-                        <Grid>
-
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-
-                            <TextBlock Text="Automatisches Aufwecken"/>
-
-                            <TextBlock Grid.Column="1"
-                                       Text="Deaktiviert"
-                                       Foreground="#76C69A"
-                                       FontWeight="SemiBold"/>
-
-                        </Grid>
-
-                        <TextBlock
-                            Text="API-Zähler basieren auf UTC. Abfragezeiten werden in Lokalzeit angezeigt. Die tatsächliche Tesla-Abrechnung kann abweichen."
-                            Style="{StaticResource SecondaryText}"
-                            Margin="0,8,0,0"/>
-
-                    </StackPanel>
-
-                </StackPanel>
-
-            </Border>
-
-
-                    </StackPanel></ScrollViewer></TabItem>
+                    </TabItem>
                 </TabControl>
             </TabItem>
         </TabControl>
