@@ -1,8 +1,564 @@
-<Window x:Class="MyLeasingTracker.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="MyLeasingTracker" Width="1000" Height="760" MinWidth="720" MinHeight="550" Background="#14161B" Foreground="#EEEEEE">
-<Window.Resources><Style TargetType="TextBox"><Setter Property="Margin" Value="0,4,0,10"/><Setter Property="Padding" Value="8"/><Setter Property="Background" Value="#30343D"/><Setter Property="Foreground" Value="White"/></Style><Style TargetType="Button"><Setter Property="Padding" Value="14,8"/><Setter Property="Margin" Value="0,4,8,4"/><Setter Property="Background" Value="#D62B36"/><Setter Property="Foreground" Value="White"/></Style><Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style></Window.Resources>
-<ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="28"><TextBlock Text="MY LEASING TRACKER" FontSize="30" FontWeight="Bold"/><TextBlock Text="Model Y  /  Leasing-Dashboard" Foreground="#AAAAAA" Margin="0,4,0,20"/>
-<UniformGrid Columns="2"><StackPanel Margin="0,0,16,0"><TextBlock Text="Vertragsbeginn (JJJJ-MM-TT)"/><TextBox Text="{Binding Start, UpdateSourceTrigger=PropertyChanged}"/><TextBlock Text="Laufzeit (Monate)"/><TextBox Text="{Binding Months}"/><TextBlock Text="Kilometer pro Jahr"/><TextBox Text="{Binding Annual}"/></StackPanel><StackPanel><TextBlock Text="Kilometerstand bei Übergabe"/><TextBox Text="{Binding Initial}"/><TextBlock Text="Aktueller Kilometerstand"/><TextBox Text="{Binding Km}"/><TextBlock Text="Messdatum (JJJJ-MM-TT)"/><TextBox Text="{Binding Date}"/></StackPanel></UniformGrid>
-<WrapPanel><Button Content="Berechnen und speichern" Command="{Binding SaveCommand}"/><Button Content="Tesla verbinden" Command="{Binding LoginCommand}"/><Button Content="Tesla aktualisieren" Command="{Binding RefreshCommand}"/></WrapPanel>
-<Border Background="#24272E" CornerRadius="8" Padding="18" Margin="0,12"><TextBlock Text="{Binding Summary}" FontSize="21"/></Border><TextBlock Text="{Binding Status}" Foreground="#E5B86B" Margin="0,4,0,12"/>
-<Expander Header="Tesla API Einstellungen" Foreground="White"><StackPanel Margin="8"><TextBlock Text="Client ID"/><TextBox Text="{Binding ClientId}"/><TextBlock Text="Client Secret (wird verschlüsselt gespeichert)"/><PasswordBox x:Name="SecretBox" PasswordChanged="SecretChanged" Margin="0,4,0,10"/><TextBlock Text="Fahrzeug-ID (leer = erstes Fahrzeug)"/><TextBox Text="{Binding VehicleId}"/><TextBlock Text="Redirect: http://localhost:8765/callback | Region: EU"/><Button Content="Einstellungen speichern" Command="{Binding SettingsCommand}"/></StackPanel></Expander>
-<TextBlock Text="Kilometerhistorie" FontSize="20" Margin="0,20,0,8"/><DataGrid ItemsSource="{Binding History}" AutoGenerateColumns="False" IsReadOnly="True" Height="180"><DataGrid.Columns><DataGridTextColumn Header="Datum" Binding="{Binding Date,StringFormat=dd.MM.yyyy}" Width="*"/><DataGridTextColumn Header="Kilometer" Binding="{Binding Km,StringFormat=N1}" Width="*"/></DataGrid.Columns></DataGrid></StackPanel></ScrollViewer></Window>
+<Window x:Class="MyLeasingTracker.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:MyLeasingTracker"
+        Title="MyLeasingTracker"
+        Language="de-DE"
+        Width="1000"
+        Height="950"
+        MinWidth="720"
+        MinHeight="550"
+        Background="#14161B"
+        Foreground="#EEEEEE">
+
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="AuthorizationVisibility"/>
+
+        <Style TargetType="TextBox">
+            <Setter Property="Margin" Value="0,4,0,10"/>
+            <Setter Property="Padding" Value="8"/>
+            <Setter Property="Background" Value="#30343D"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+
+        <Style TargetType="Button">
+            <Setter Property="Padding" Value="14,10"/>
+            <Setter Property="Margin" Value="0,4,8,4"/>
+            <Setter Property="Background" Value="#D62B36"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Surface" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Surface" Property="Background" Value="#B92330"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Surface" Property="Opacity" Value="0.8"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Surface" Property="Background" Value="#30343D"/>
+                                <Setter Property="Foreground" Value="#888888"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Tile" TargetType="Border">
+            <Setter Property="Background" Value="#24272E"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="16"/>
+            <Setter Property="Margin" Value="0,0,10,10"/>
+        </Style>
+        <Style x:Key="Metric" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="28"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,6,0,0"/>
+        </Style>
+
+        <Style TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+
+        <Style TargetType="ProgressBar">
+            <Setter Property="Height" Value="10"/>
+            <Setter Property="Minimum" Value="0"/>
+            <Setter Property="Maximum" Value="100"/>
+            <Setter Property="Background" Value="#40444D"/>
+            <Setter Property="Foreground" Value="#D62B36"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Margin" Value="0,8,0,8"/>
+        </Style>
+
+        <Style x:Key="SectionTitle"
+               TargetType="TextBlock">
+            <Setter Property="FontSize" Value="20"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,0,0,16"/>
+        </Style>
+
+        <Style x:Key="SecondaryText"
+               TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#AAAAAA"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+
+    </Window.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+
+        <StackPanel Margin="28">
+
+            <!-- Header -->
+
+            <TextBlock Text="MY LEASING TRACKER"
+                       FontSize="30"
+                       FontWeight="Bold"/>
+
+            <TextBlock Text="Model Y / Leasing-Dashboard"
+                       Foreground="#AAAAAA"
+                       Margin="0,4,0,20"/>
+
+            <UniformGrid Columns="3">
+                <UniformGrid.Style>
+                    <Style TargetType="UniformGrid">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding HasCalculation}" Value="False">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </UniformGrid.Style>
+                <Border Style="{StaticResource Tile}">
+                    <StackPanel>
+                        <TextBlock Text="Kilometerstand" Style="{StaticResource SecondaryText}"/>
+                        <TextBlock Text="{Binding Km, StringFormat={}{0:N0} km}" Style="{StaticResource Metric}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Tile}">
+                    <StackPanel>
+                        <TextBlock Text="Kilometerpuffer" Style="{StaticResource SecondaryText}"/>
+                        <TextBlock Text="{Binding KilometerBuffer, StringFormat={}{0:N0} km}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Metric}">
+                                    <Setter Property="Foreground" Value="#FF7777"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsWithinBudget}" Value="True">
+                                            <Setter Property="Foreground" Value="#76C69A"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Text="{Binding BudgetStatus}" Style="{StaticResource SecondaryText}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Tile}">
+                    <StackPanel>
+                        <TextBlock Text="Restbudget" Style="{StaticResource SecondaryText}"/>
+                        <TextBlock Text="{Binding RemainingKm, StringFormat={}{0:N0} km}" Style="{StaticResource Metric}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Tile}">
+                    <StackPanel>
+                        <TextBlock Text="Prognose bei Leasingende" Style="{StaticResource SecondaryText}"/>
+                        <TextBlock Text="{Binding ForecastKm, StringFormat={}{0:N0} km, TargetNullValue='Nicht verfügbar'}" Style="{StaticResource Metric}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Tile}">
+                    <StackPanel>
+                        <TextBlock Text="Soll-Kilometer" Style="{StaticResource SecondaryText}"/>
+                        <TextBlock Text="{Binding TargetKm, StringFormat={}{0:N0} km}" Style="{StaticResource Metric}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Tile}">
+                    <StackPanel>
+                        <TextBlock Text="Monatlich verfügbar" Style="{StaticResource SecondaryText}"/>
+                        <TextBlock
+    Text="{Binding MonthlyAvailableKm,
+                   StringFormat={}{0:N0} km,
+                   TargetNullValue='Nicht verfügbar'}"
+    Style="{StaticResource Metric}"/>
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+            <Border>
+                <Border.Style>
+                    <Style TargetType="Border" BasedOn="{StaticResource Tile}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding HasCalculation}" Value="False">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <StackPanel>
+                    <TextBlock Text="Leasingbudget" Style="{StaticResource SectionTitle}"/>
+                    <TextBlock Text="{Binding BudgetUsagePercent, StringFormat={}{0:N1} % verbraucht}"/>
+                    <ProgressBar Value="{Binding BudgetUsagePercent, Mode=OneWay}" Foreground="#76C69A"/>
+                    <TextBlock Text="{Binding TotalAllowedKm, StringFormat={}Vertragsbudget: {0:N0} km}" Style="{StaticResource SecondaryText}"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Tile}">
+                <StackPanel>
+                    <TextBlock Text="Kilometerentwicklung" Style="{StaticResource SectionTitle}"/>
+                    <TextBlock Margin="0,0,0,8">
+                        <Run Text="Ist-Kilometer" Foreground="#76C69A"/>
+                        <Run Text="    Soll-Kilometer" Foreground="#D62B36"/>
+                    </TextBlock>
+                    <local:MileageChartControl Height="240" Points="{Binding MileageChart.Points}"/>
+                    <TextBlock Text="Gefahrene Kilometer seit Vertragsbeginn · gespeicherte Messungen" Style="{StaticResource SecondaryText}" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Tile}">
+                <StackPanel>
+                    <TextBlock Text="Fahrzeugstatus" Style="{StaticResource SectionTitle}"/>
+                    <TextBlock Text="{Binding TeslaAuthorizationStatus}" Margin="0,0,0,8"/>
+                    <TextBlock Text="Letzter Akkustand" Style="{StaticResource SecondaryText}"/>
+                    <TextBlock Text="{Binding BatteryDisplay}" Style="{StaticResource Metric}"/>
+                    <ProgressBar Value="{Binding LastBatteryLevel, Mode=OneWay, TargetNullValue=0}" Foreground="#76C69A"/>
+                    <TextBlock Text="Letzte erfolgreiche Tesla-Aktualisierung" Style="{StaticResource SecondaryText}"/>
+                    <TextBlock Text="{Binding LastSuccessfulRefreshDisplay}" Margin="0,4,0,8"/>
+                    <TextBlock Text="{Binding VehicleDataAge}" Style="{StaticResource SecondaryText}"/>
+                    <WrapPanel Margin="0,8,0,0">
+                        <Button Content="Tesla aktualisieren" Command="{Binding RefreshCommand}"/>
+                        <Button Content="Tesla verbinden" Command="{Binding LoginCommand}"
+                                Visibility="{Binding NeedsTeslaAuthorization, Converter={StaticResource AuthorizationVisibility}}"/>
+                    </WrapPanel>
+                    <TextBlock Text="{Binding Status}" Foreground="#E5B86B" Margin="0,8,0,0"/>
+                </StackPanel>
+            </Border>
+            <Expander Header="Leasing-Einstellungen und manuelle Messung" Foreground="White" Margin="0,0,0,16">
+                <StackPanel Margin="8">
+                    <UniformGrid Columns="2">
+
+                        <StackPanel Margin="0,0,16,0">
+
+                            <TextBlock Text="Vertragsbeginn (JJJJ-MM-TT)"/>
+
+                            <TextBox Text="{Binding Start,
+                                    UpdateSourceTrigger=PropertyChanged}"/>
+
+                            <TextBlock Text="Laufzeit (Monate)"/>
+
+                            <TextBox Text="{Binding Months}"/>
+
+                            <TextBlock Text="Kilometer pro Jahr"/>
+
+                            <TextBox Text="{Binding Annual}"/>
+
+                        </StackPanel>
+
+                        <StackPanel>
+
+                            <TextBlock Text="Kilometerstand bei Übergabe"/>
+
+                            <TextBox Text="{Binding Initial}"/>
+
+                            <TextBlock Text="Aktueller Kilometerstand"/>
+
+                            <TextBox Text="{Binding Km}"/>
+
+                            <TextBlock Text="Messdatum (JJJJ-MM-TT)"/>
+
+                            <TextBox Text="{Binding Date}"/>
+
+                        </StackPanel>
+
+                    </UniformGrid>
+
+                    <Button Content="Berechnen und speichern" Command="{Binding SaveCommand}" HorizontalAlignment="Left"/>
+                </StackPanel>
+            </Expander>
+
+            <!-- API-Kostenkontrolle -->
+
+            <Border Background="#24272E"
+                    CornerRadius="8"
+                    Padding="18"
+                    Margin="0,0,0,16">
+
+                <StackPanel>
+
+                    <TextBlock Text="Tesla API – Kostenkontrolle"
+                               Style="{StaticResource SectionTitle}"/>
+
+                    <!-- Fehleranzeige -->
+
+                    <TextBlock
+                        Text="API-Verbrauch konnte nicht geladen werden. Aktualisierung gesperrt."
+                        Foreground="#FF7777"
+                        Margin="0,0,0,12">
+
+                        <TextBlock.Style>
+
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility"
+                                        Value="Collapsed"/>
+
+                                <Style.Triggers>
+
+                                    <DataTrigger Binding="{Binding ApiUsageAvailable}"
+                                                 Value="False">
+
+                                        <Setter Property="Visibility"
+                                                Value="Visible"/>
+
+                                    </DataTrigger>
+
+                                </Style.Triggers>
+
+                            </Style>
+
+                        </TextBlock.Style>
+
+                    </TextBlock>
+
+                    <!-- Verbrauch -->
+
+                    <StackPanel IsEnabled="{Binding ApiUsageAvailable}">
+
+                        <UniformGrid Columns="2">
+
+                            <!-- Tageslimit -->
+
+                            <StackPanel Margin="0,0,20,0">
+
+                                <TextBlock Text="API-Aufrufe heute"
+                                           Style="{StaticResource SecondaryText}"/>
+
+                                <TextBlock FontSize="28"
+                                           FontWeight="Bold">
+
+                                    <Run Text="{Binding ApiUsage.DailyRequests,
+                                                        Mode=OneWay}"/>
+
+                                    <Run Text=" / "/>
+
+                                    <Run Text="{Binding ApiUsage.MaxDailyRequests,
+                                                        Mode=OneWay}"/>
+
+                                </TextBlock>
+
+                                <ProgressBar Value="{Binding ApiUsage.DailyUsagePercent,
+                                                            Mode=OneWay}"/>
+
+                                <TextBlock Style="{StaticResource SecondaryText}">
+
+                                    <Run Text="{Binding ApiUsage.RemainingDailyRequests,
+                                                        Mode=OneWay}"/>
+
+                                    <Run Text=" Requests verbleibend"/>
+
+                                </TextBlock>
+
+                            </StackPanel>
+
+                            <!-- Monatslimit -->
+
+                            <StackPanel>
+
+                                <TextBlock Text="API-Aufrufe diesen Monat"
+                                           Style="{StaticResource SecondaryText}"/>
+
+                                <TextBlock FontSize="28"
+                                           FontWeight="Bold">
+
+                                    <Run Text="{Binding ApiUsage.MonthlyRequests,
+                                                        Mode=OneWay}"/>
+
+                                    <Run Text=" / "/>
+
+                                    <Run Text="{Binding ApiUsage.MaxMonthlyRequests,
+                                                        Mode=OneWay}"/>
+
+                                </TextBlock>
+
+                                <ProgressBar Value="{Binding ApiUsage.MonthlyUsagePercent,
+                                                            Mode=OneWay}"/>
+
+                                <TextBlock Style="{StaticResource SecondaryText}">
+
+                                    <Run Text="{Binding ApiUsage.RemainingMonthlyRequests,
+                                                        Mode=OneWay}"/>
+
+                                    <Run Text=" Requests verbleibend"/>
+
+                                </TextBlock>
+
+                            </StackPanel>
+
+                        </UniformGrid>
+
+                        <Separator Background="#40444D"
+                                   Margin="0,16,0,16"/>
+
+                        <!-- Letzter Abfrageversuch -->
+
+                        <Grid Margin="0,0,0,10">
+
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock Text="Letzter Abfrageversuch"/>
+
+                            <TextBlock Grid.Column="1">
+
+                                <Run Text="{Binding ApiUsage.LastRefreshDisplay, Mode=OneWay}"/>
+
+                            </TextBlock>
+
+                        </Grid>
+
+                        <!-- Cooldown -->
+
+                        <Grid Margin="0,0,0,10">
+
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock Text="Verbleibende Wartezeit"/>
+
+                            <TextBlock Grid.Column="1"
+                                       Foreground="#E5B86B"
+                                       FontWeight="SemiBold"
+                                       Text="{Binding ApiUsage.RemainingCooldown,
+                                                      StringFormat={}{0:hh\\:mm\\:ss}}"/>
+
+                        </Grid>
+
+                        <!-- Aktualisierungsstatus -->
+
+                        <Grid Margin="0,0,0,10">
+
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock Text="Aktualisierung laut API-Limit"/>
+
+                            <TextBlock Grid.Column="1"
+                                       FontWeight="SemiBold">
+
+                                <TextBlock.Style>
+
+                                    <Style TargetType="TextBlock">
+
+                                        <Setter Property="Text"
+                                                Value="Gesperrt"/>
+
+                                        <Setter Property="Foreground"
+                                                Value="#E5B86B"/>
+
+                                        <Style.Triggers>
+
+                                            <DataTrigger Binding="{Binding ApiUsage.CanRefresh}"
+                                                         Value="True">
+
+                                                <Setter Property="Text"
+                                                        Value="Verfügbar"/>
+
+                                                <Setter Property="Foreground"
+                                                        Value="#76C69A"/>
+
+                                            </DataTrigger>
+
+                                        </Style.Triggers>
+
+                                    </Style>
+
+                                </TextBlock.Style>
+
+                            </TextBlock>
+
+                        </Grid>
+
+                        <!-- Wake-up-Schutz -->
+
+                        <Grid>
+
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock Text="Automatisches Aufwecken"/>
+
+                            <TextBlock Grid.Column="1"
+                                       Text="Deaktiviert"
+                                       Foreground="#76C69A"
+                                       FontWeight="SemiBold"/>
+
+                        </Grid>
+
+                        <TextBlock
+                            Text="API-Zähler basieren auf UTC. Abfragezeiten werden in Lokalzeit angezeigt. Die tatsächliche Tesla-Abrechnung kann abweichen."
+                            Style="{StaticResource SecondaryText}"
+                            Margin="0,16,0,0"/>
+
+                    </StackPanel>
+
+                </StackPanel>
+
+            </Border>
+
+            <!-- Tesla API Einstellungen -->
+
+            <Expander Header="Tesla API Einstellungen"
+                      Foreground="White">
+
+                <StackPanel Margin="8">
+
+                    <TextBlock Text="Client ID"/>
+
+                    <TextBox Text="{Binding ClientId}"/>
+
+                    <TextBlock
+                        Text="Client Secret (wird verschlüsselt gespeichert)"/>
+
+                    <PasswordBox x:Name="SecretBox"
+                                 PasswordChanged="SecretChanged" Background="#30343D" Foreground="White" Padding="8"
+                                 Margin="0,4,0,10"/>
+
+                    <TextBlock
+                        Text="Fahrzeug-ID (bei genau einem Fahrzeug optional)"/>
+
+                    <TextBox Text="{Binding VehicleId}"/>
+
+                    <TextBlock
+                        Text="Redirect: http://localhost:8765/callback/ | Region: EU"/>
+
+                    <Button Content="Einstellungen speichern"
+                            Command="{Binding SettingsCommand}"/>
+
+                    <TextBlock Text="Verbindungsverwaltung" Margin="0,12,0,4"/>
+                    <Button Content="Erneut bei Tesla anmelden" Command="{Binding ReLoginCommand}"/>
+                    <Button Content="Lokale Verbindung trennen" Command="{Binding DisconnectCommand}"/>
+                    <TextBlock Text="Die lokale Trennung widerruft keine Tesla-Berechtigungen. Gespeicherte Messungen bleiben erhalten."
+                               TextWrapping="Wrap" Style="{StaticResource SecondaryText}"/>
+
+                </StackPanel>
+
+            </Expander>
+
+            <!-- Kilometerhistorie -->
+
+            <TextBlock Text="Kilometerhistorie"
+                       FontSize="20"
+                       Margin="0,20,0,8"/>
+
+            <DataGrid ItemsSource="{Binding History}"
+                      AutoGenerateColumns="False" Background="#24272E" RowBackground="#24272E" AlternatingRowBackground="#30343D" Foreground="White" HorizontalGridLinesBrush="#40444D" VerticalGridLinesBrush="#40444D"
+                      IsReadOnly="True"
+                      Height="180">
+
+                <DataGrid.Columns>
+
+                    <DataGridTextColumn
+                        Header="Datum"
+                        Binding="{Binding Date,StringFormat=dd.MM.yyyy}"
+                        Width="*"/>
+
+                    <DataGridTextColumn
+                        Header="Kilometer"
+                        Binding="{Binding Km,StringFormat=N1}"
+                        Width="*"/>
+
+                </DataGrid.Columns>
+
+            </DataGrid>
+
+        </StackPanel>
+
+    </ScrollViewer>
+
+</Window>
