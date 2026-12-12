@@ -4,11 +4,34 @@ using MyLeasingTracker.Core.Interfaces;
 
 namespace MyLeasingTracker.Services.Persistence;
 
-public sealed class ForecastSettingsRepository(
-    string folder) : IForecastSettingsRepository
+public sealed class ForecastSettingsRepository
+    : IForecastSettingsRepository
 {
+    private readonly string _folder;
+    private readonly IBackupService _backupService;
+
     private string FilePath =>
-        Path.Combine(folder, "forecast-price.txt");
+        Path.Combine(_folder, "forecast-price.txt");
+
+    public ForecastSettingsRepository(string folder)
+        : this(
+            folder,
+            new BackupService(
+                Path.Combine(folder, "backups"),
+                TimeProvider.System))
+    {
+    }
+
+    public ForecastSettingsRepository(
+        string folder,
+        IBackupService backupService)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(folder);
+        ArgumentNullException.ThrowIfNull(backupService);
+
+        _folder = folder;
+        _backupService = backupService;
+    }
 
     public decimal? LoadPrice()
     {
@@ -43,6 +66,8 @@ public sealed class ForecastSettingsRepository(
         var content = price?.ToString(
             CultureInfo.InvariantCulture)
             ?? string.Empty;
+
+        _backupService.CreateBackup(FilePath);
 
         AtomicFileWriter.WriteAllText(
             FilePath,

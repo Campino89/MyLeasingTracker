@@ -5,17 +5,39 @@ using MyLeasingTracker.Core.Interfaces;
 
 namespace MyLeasingTracker.Services.Persistence;
 
-public sealed class SettingsRepository(
-    string folder) : ISettingsRepository
+public sealed class SettingsRepository : ISettingsRepository
 {
+    private readonly string _folder;
+    private readonly IBackupService _backupService;
+
     private string FilePath =>
-        Path.Combine(folder, "settings.json");
+        Path.Combine(_folder, "settings.json");
 
     private static readonly JsonSerializerOptions SerializerOptions =
         new()
         {
             WriteIndented = true
         };
+
+    public SettingsRepository(string folder)
+        : this(
+            folder,
+            new BackupService(
+                Path.Combine(folder, "backups"),
+                TimeProvider.System))
+    {
+    }
+
+    public SettingsRepository(
+        string folder,
+        IBackupService backupService)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(folder);
+        ArgumentNullException.ThrowIfNull(backupService);
+
+        _folder = folder;
+        _backupService = backupService;
+    }
 
     public Settings Load()
     {
@@ -36,6 +58,8 @@ public sealed class SettingsRepository(
         var json = JsonSerializer.Serialize(
             settings,
             SerializerOptions);
+
+        _backupService.CreateBackup(FilePath);
 
         AtomicFileWriter.WriteAllText(
             FilePath,
