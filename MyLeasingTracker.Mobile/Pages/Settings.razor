@@ -1,0 +1,129 @@
+﻿@page "/settings"
+@using MyLeasingTracker.Mobile.Services
+@inject LeasingState State
+@inject LeasingStorage Storage
+
+<PageTitle>Einstellungen</PageTitle>
+
+<div class="settings-page">
+
+    <h1>Einstellungen</h1>
+
+    <section class="settings-card">
+
+        <h2>Fahrzeug und Leasingvertrag</h2>
+
+        <label>
+            Fahrzeugbezeichnung
+            <input type="text"
+                   @bind="_settings.VehicleName" />
+        </label>
+
+        <label>
+            Vertragsbeginn
+            <input type="date"
+                   @bind="_settings.StartDate" />
+        </label>
+
+        <label>
+            Vertragslaufzeit (Monate)
+            <input type="number" min="1" max="120"
+                   @bind="_settings.DurationMonths" />
+        </label>
+
+        <label>
+            Kilometer pro Jahr
+            <input type="number" min="1" step="1"
+                   @bind="_settings.AnnualMileage" />
+        </label>
+
+        <label>
+            Monatliche Leasingrate (€)
+            <input type="number" min="0" step="0.01"
+                   @bind="_settings.MonthlyPayment" />
+        </label>
+
+        <label>
+            Kilometerstand bei Übergabe
+            <input type="number" min="0" step="1"
+                   @bind="_settings.InitialMileage" />
+        </label>
+
+    </section>
+
+    <section class="settings-card">
+
+        <h2>Kilometerstand</h2>
+
+        <label>
+            Aktueller Kilometerstand
+            <input type="number" min="0" step="1"
+                   @bind="_settings.CurrentMileage" />
+        </label>
+
+        <label>
+            Datum der Erfassung
+            <input type="date"
+                   @bind="_settings.ReadingDate" />
+        </label>
+
+    </section>
+
+    <button class="save-button"
+            disabled="@_saving"
+            @onclick="SaveAsync">
+        @(_saving ? "Wird gespeichert..." : "Einstellungen speichern")
+    </button>
+
+    @if (!string.IsNullOrWhiteSpace(_message))
+    {
+        <div role="status"
+             class="save-message @(_success ? "success" : "error")">
+            @_message
+        </div>
+    }
+
+</div>
+
+@code {
+    private LeasingSettings _settings = new();
+    private string? _message;
+    private bool _success;
+    private bool _saving;
+
+    protected override void OnInitialized()
+    {
+        _settings = LeasingSettings.FromState(State);
+    }
+
+    private async Task SaveAsync()
+    {
+        _message = null;
+        _success = false;
+
+        if (!_settings.IsValid())
+        {
+            _message =
+                "Bitte prüfe Vertragsdaten, Kilometerstände und Datum.";
+            return;
+        }
+
+        _saving = true;
+
+        try
+        {
+            await Storage.SaveAsync(_settings);
+
+            _success = true;
+            _message = "Einstellungen erfolgreich gespeichert.";
+        }
+        catch (Exception)
+        {
+            _message = "Die Einstellungen konnten nicht gespeichert werden.";
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

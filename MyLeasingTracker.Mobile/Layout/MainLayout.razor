@@ -1,4 +1,7 @@
-﻿@inherits LayoutComponentBase
+﻿@using MyLeasingTracker.Mobile.Services
+@inject LeasingStorage Storage
+
+@inherits LayoutComponentBase
 
 <div class="app-shell">
     <header class="app-header">
@@ -12,7 +15,18 @@
     </header>
 
     <main class="app-content">
-        @Body
+        @if (_loadError is not null)
+{
+    <p role="alert">@_loadError</p>
+}
+else if (_loaded)
+{
+    @Body
+}
+else
+{
+    <p>Leasingdaten werden geladen...</p>
+}
     </main>
 
     <nav class="bottom-navigation">
@@ -37,3 +51,22 @@
         </NavLink>
     </nav>
 </div>
+
+@code {
+    private bool _loaded;
+    private string? _loadError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await Storage.InitializeAsync();
+            _loaded = true;
+        }
+        catch (Exception)
+        {
+            _loadError =
+                "Die lokalen Leasingdaten konnten nicht geladen werden.";
+        }
+    }
+}

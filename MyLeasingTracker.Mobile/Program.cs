@@ -11,5 +11,8 @@ builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.
 
 builder.Services.AddSingleton<LeasingState>();
 
+builder.Services.AddSingleton<LeasingStorage>();
+
 await builder.Build().RunAsync();
+
 
