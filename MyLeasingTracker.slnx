@@ -1,1 +1,2 @@
-<Solution><Project Path="MyLeasingTracker/MyLeasingTracker.csproj"/><Project Path="MyLeasingTracker.Tests/MyLeasingTracker.Tests.csproj"/><Project Path="MyLeasingTracker.Core/MyLeasingTracker.Core.csproj"/></Solution>
+<Solution><Project Path="MyLeasingTracker/MyLeasingTracker.csproj" />
+  <Project Path="MyLeasingTracker.Mobile/MyLeasingTracker.Mobile.csproj" /><Project Path="MyLeasingTracker.Tests/MyLeasingTracker.Tests.csproj" /><Project Path="MyLeasingTracker.Core/MyLeasingTracker.Core.csproj" /></Solution>
