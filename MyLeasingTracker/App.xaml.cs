@@ -44,13 +44,16 @@ public partial class App : Application
                 folder,
                 backupService);
 
-        var viewModel = new TrackerViewModel(
+        TrackerViewModel CreateViewModel() => new TrackerViewModel(
             client,
             settingsRepository,
             forecastRepository,
             timeProvider);
 
-        MainWindow = new MainWindow(viewModel);
+        var archiveService = new BackupArchiveService(folder, backupService);
+
+        MainWindow = new MainWindow(CreateViewModel(), archiveService,
+            CreateViewModel, Path.Combine(folder, "backups"));
 
         MainWindow.Show();
     }

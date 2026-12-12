@@ -3,20 +3,28 @@ using System.Windows;
 using System.Windows.Threading;
 
 using MyLeasingTracker.ViewModels;
+using MyLeasingTracker.Core.Interfaces;
 
 namespace MyLeasingTracker.Views;
 
 public partial class MainWindow : Window
 {
-    private readonly TrackerViewModel _vm;
+    private TrackerViewModel _vm;
+    private readonly IBackupArchiveService _archiveService;
+    private readonly Func<TrackerViewModel> _createViewModel;
+    private readonly string _backupFolder;
     private readonly DispatcherTimer _timer;
 
     private DateOnly _lastUtcDay =
         DateOnly.FromDateTime(DateTime.UtcNow);
 
-    public MainWindow(TrackerViewModel viewModel)
+    public MainWindow(TrackerViewModel viewModel, IBackupArchiveService archiveService,
+        Func<TrackerViewModel> createViewModel, string backupFolder)
     {
         _vm = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
+        _archiveService = archiveService ?? throw new ArgumentNullException(nameof(archiveService));
+        _createViewModel = createViewModel ?? throw new ArgumentNullException(nameof(createViewModel));
+        _backupFolder = backupFolder;
         InitializeComponent();
 
         DataContext = _vm;

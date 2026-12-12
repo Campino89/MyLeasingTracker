@@ -128,7 +128,13 @@
         <Grid DockPanel.Dock="Top" Height="34" Background="#30343D">
             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <Menu VerticalAlignment="Center" Background="#30343D" Foreground="#EEEEEE" shell:WindowChrome.IsHitTestVisibleInChrome="True">
-            <MenuItem Header="_Datei"><MenuItem Header="Beenden" Click="CompactExit_Click" Foreground="Black"/></MenuItem>
+            <MenuItem Header="_Datei">
+                <MenuItem Header="Datensicherung erstellen …" Click="ExportBackup_Click" Foreground="Black"/>
+                <MenuItem Header="Datensicherung wiederherstellen …" Click="RestoreBackup_Click" Foreground="Black"/>
+                <MenuItem Header="Sicherungsordner öffnen" Click="OpenBackupFolder_Click" Foreground="Black"/>
+                <Separator/>
+                <MenuItem Header="Beenden" Click="CompactExit_Click" Foreground="Black"/>
+            </MenuItem>
             <MenuItem Header="_Einstellungen">
                 <MenuItem Header="Leasing-Vertrag" Click="CompactLease_Click" Foreground="Black"/>
                 <MenuItem Header="Tesla API" Click="CompactTesla_Click" Foreground="Black"/>
