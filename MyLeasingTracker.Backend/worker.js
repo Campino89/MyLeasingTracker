@@ -1,3 +1,5 @@
+export { TeslaTokenStore } from "./tesla-token-store.js";
+
 const ALLOWED_ORIGIN = "https://campino89.github.io";
 
 const TESLA_AUTHORIZE_URL =
@@ -206,6 +208,31 @@ async function handleCallback(request, env) {
         }, 400);
     }
 
+    const [nonce, expiry] = state.split(".");
+
+    const store = env.TESLA_TOKEN_STORE.getByName(
+        "oauth-replay-protection"
+    );
+
+    let stateConsumed;
+
+    try {
+        stateConsumed = await store.consumeState(
+            nonce,
+            Number(expiry)
+        );
+    } catch {
+        return callbackResponse({
+            error: "OAuth state storage unavailable"
+        }, 503);
+    }
+
+    if (!stateConsumed) {
+        return callbackResponse({
+            error: "OAuth state already used or expired"
+        }, 400);
+    }
+
     if (!code) {
         return callbackResponse({
             error: "Authorization code missing"
@@ -216,6 +243,7 @@ async function handleCallback(request, env) {
         status: "success",
         message: "Tesla OAuth callback validated",
         stateValidated: true,
+        replayProtected: true,
         authorizationCodeReceived: true,
         tokenExchangeImplemented: false
     }, 200);
@@ -255,7 +283,7 @@ export default {
             return Response.json({
                 status: "healthy",
                 service: "MyLeasingTracker API",
-                version: "1.3.0",
+                version: "1.4.0",
                 timestamp: new Date().toISOString()
             }, {
                 headers: corsHeaders
@@ -282,4 +310,6 @@ export default {
         });
     }
 };
+
+
 
